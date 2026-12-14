@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<title>Owner Dashboard</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f8cb46">
+<style>:root{--red:#C8191F;--gold:#F7B500;--navy:#0B1F5E;--ok:#15803D;--okc:#DCFCE7;--bg:#FFFDF9;--cont:#FCEEEB;--ink:#1F1B1A;--var:#5C403D;--mut:#8A716E;--line:#E5D5D2;color-scheme:light}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#efe9e6;font-family:"Instrument Sans","Noto Sans Devanagari",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);font-size:14px;padding-bottom:40px}
+h1,h2{font-family:Alata,"Instrument Sans",system-ui,sans-serif;font-weight:400}
+header{background:linear-gradient(135deg,var(--red),#e8590c);color:#fff;padding:16px;padding-top:calc(16px + env(safe-area-inset-top,0px));position:sticky;top:0;z-index:20;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+.hrow{display:flex;align-items:center;gap:12px;max-width:760px;margin:0 auto}
+.logo{width:44px;height:44px;border-radius:12px;background:var(--gold);color:var(--navy);display:flex;align-items:center;justify-content:center;font:400 24px Alata,sans-serif}
+header h1{margin:0;font-size:21px}header p{margin:2px 0 0;font-size:13px;opacity:.9}
+.wrap{max-width:760px;margin:0 auto;padding:0 14px;background:var(--bg);min-height:100vh}
+.tabs{display:flex;gap:6px;margin:14px 0;background:var(--cont);padding:5px;border-radius:14px}
+.tabs .btn{flex:1;background:transparent;color:var(--var);box-shadow:none;padding:11px 8px}
+.tabs .btn:not(.ghost){background:var(--red);color:#fff;box-shadow:0 2px 6px rgba(200,25,31,.35)}
+.tabs .btn.ghost{border:0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 10px;text-align:center}
+.stat b{display:block;font:400 22px Alata,sans-serif;color:var(--navy)}.stat span{font-size:11.5px;color:var(--mut)}
+.stat.hot{background:#FFF4D0;border-color:var(--gold)}.stat.hot b{color:var(--red)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:99px;padding:8px 14px;font:inherit;font-weight:600;font-size:13px;white-space:nowrap;cursor:pointer;color:var(--var)}
+.chip.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.btn{border:0;border-radius:12px;padding:11px 14px;font:inherit;font-weight:700;cursor:pointer;background:var(--red);color:#fff;display:inline-flex;align-items:center;justify-content:center;gap:5px}
+.btn.acc{background:var(--gold);color:#3b2a00}
+.btn.ghost{background:#fff;color:var(--red);border:1.5px solid var(--red)}
+.btn.red{background:var(--red)}.btn.ok{background:#25d366;color:#fff}
+.btn.sm{padding:8px 12px;font-size:13px;border-radius:10px}
+.btn:disabled{opacity:.45}
+.row{display:flex;gap:8px;align-items:center}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(60,20,10,.05)}
+.oc{border-left:5px solid var(--gold)}.oc.s-Confirm{border-left-color:var(--ok)}.oc.s-Delivered{border-left-color:var(--navy)}.oc.s-Cancel{border-left-color:#999;opacity:.8}
+.oc .top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.oc .nm{font-size:17px;font-weight:700}
+.tag{display:inline-block;padding:4px 10px;border-radius:99px;font-size:12px;font-weight:700;background:#eee;white-space:nowrap}
+.tag.s-Naya{background:#FFE9A6;color:#6b4a00}.tag.s-Confirm{background:var(--okc);color:#14532D}.tag.s-Delivered{background:#DCE5FF;color:var(--navy)}.tag.s-Cancel{background:#eee;color:#555}
+.items{background:var(--bg);border:1px dashed var(--line);border-radius:12px;padding:10px 12px;margin:10px 0;font-size:14px;line-height:1.7}
+.items div{display:flex;justify-content:space-between;gap:10px}
+.gt{display:flex;justify-content:space-between;align-items:center;font-size:19px;font-weight:700;color:var(--navy);margin:6px 0}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.pill{background:var(--cont);border-radius:99px;padding:4px 10px;font-size:12.5px;font-weight:600;color:var(--var)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.acts select{flex:1;min-width:120px}
+label{display:block;font-size:13px;font-weight:600;color:var(--var);margin:12px 0 5px}
+input,select,textarea{width:100%;padding:12px;border:1.5px solid var(--line);border-radius:12px;font:inherit;background:#fff;color:var(--ink)}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--red)}
+input[type=checkbox]{width:auto}
+.note{font-size:12.5px;color:var(--mut);margin-top:6px;line-height:1.5}
+.arow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:10px}
+.thumb{width:54px;height:54px;border-radius:12px;background:var(--cont);flex:none;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:24px}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.arow .nm{flex:1;min-width:130px;font-size:14px}
+.arow input.pi{width:84px;padding:9px;font-weight:700}
+.toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:11px 18px;border-radius:12px;z-index:30;display:none;font-size:14px}
+.empty{text-align:center;padding:40px 10px;color:var(--mut)}.empty b{display:block;font-size:34px}
+.warn{background:#FFF4D0;border:1px solid var(--gold);border-radius:12px;padding:10px 12px;font-size:13px;color:#6b4a00;margin-top:8px}
+</style>
+</head>
+<body>
+<header><div class="hrow"><div class="logo">J</div><div><h1>Owner Dashboard</h1><p id="shopArea"></p></div></div></header>
+<div class="wrap" id="adminBody"></div>
+<div class="toast" id="toast"></div>
+<script>
+/* ====== YAHAN APNI DETAIL BHARO (sirf 2 cheez) ====== */
+const CFG={
+  shop:'ApnaMart',
+  fb:'https://jagdamba-store-55388-default-rtdb.asia-southeast1.firebasedatabase.app',      // 1) Firebase Realtime Database URL, jaise https://jagdamba-xxxx-default-rtdb.firebaseio.com  (index.html wala hi same)
+  apiKey:'AIzaSyDb7cnP2sPTiWxYkYg9kJh5geHIGCcsHu0' // 2) Firebase Web API Key (Project settings > General > Web API Key)
+};
+/* Login ka email aur password yahan nahi likhte. Wo Firebase me banta hai aur dashboard ke ⚙️ Setting me badla jata hai. */
+/* ===================================== */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>'₹'+Number(n||0).toLocaleString('en-IN');
+const FB=CFG.fb.replace(/\/$/,'');
+const SECS=['General Store','Anda (Wholesale)'];
+const secOf=p=>SECS.includes(p.sec)?p.sec:SECS[0];
+let products=[],editId=null,tab='orders',tok=null,rt=sessionStorage.getItem('js_rt')||'',exp=0;
+const SEED=[{"id": "g1", "sec": "General Store", "name": "Aashirvaad Chakki Atta", "cat": "Atta & Chawal", "price": 235, "mrp": 275, "offer": true, "unit": "5 kg", "stock": true, "badge": "BESTSELLER", "desc": "100% MP Sharbati whole wheat, stone-ground for soft rotis.", "info": "Grain Type: 100% Whole Wheat\nShelf Life: 3 Months\nStore Guarantee: Fresh Sealed Pack\nReturn Policy: Instant Doorstep", "packs": "1 kg = 52 = 58\n10 kg = 455 = 540", "img": "https://lh3.googleusercontent.com/aida/ALJJyrAmqvTl9CPRQrEEqPtSMF-CL31OPMVhpGUFrCZxlCX8tdRAOUD_K6kWsgqGZJWjLM9thdtmS7B49ErZzJsVHdUB3K1izJo-dpM3DR2ZlmHtIwEYjfeTIGIwMcX5dWM2rHir7P0SEU87hIHfqFeeHXnJM47aMCY5xJydT_fxikg5LHWqFXe_qQeT2Us114DRO6vWMd1xGQuEGvYg8Vi8D2UGHQwzgg9tDIEK2PJtMdOe7VqDJa6I"}, {"id": "g2", "sec": "General Store", "name": "Basmati Chawal", "cat": "Atta & Chawal", "price": 465, "mrp": 540, "unit": "5 kg", "stock": true, "desc": "Lamba dana, khushboodar basmati.", "img": "https://lh3.googleusercontent.com/aida/ALJJyrCgZ3PQxG2DFG6Z7Q8a9Q9zsWWuVNH6TlptGeuygO5ap23dU3WhPf0kQYD71c0J5Z2Ll-hlMUy94UuZCqvBmXOuY7BXLvhJnX1E--dMxFZ-AWKHoBDQ9IOIkSyWEC-kO0xYzOT1z7cGKSM6eJUnuRQK6UNUS99NwicCuWAjZI4Bcke8Y6SSkUsHp9TIkWjT24i14vZgrZY6xdGKSq_25W3XXsI4hqu10VE1YztKGB25GYDzkkHfpD2c3mI"}, {"id": "g3", "sec": "General Store", "name": "Desi Toor Daal", "cat": "Daal & Pulses", "price": 158, "mrp": 185, "unit": "1 kg", "stock": true, "desc": "Desi unpolished toor daal.", "img": "https://lh3.googleusercontent.com/aida/ALJJyrCXxXlpMXbZt2_VX6fMtGzkZCucWsUooeXnRSlVLbIr4U2FxGx4lBHdJHfyXS6c4luzyP6YctgcxWvgQzh7xLDzWglWtnBzjnMJglLIPDvxGz96JX3tVfAEfjiBkKXEM6LHKBs_pvHcqYEoDxW7BdoQMp4oStS8VaTvGD0YeCp5IrVclGHYO9-YBMMyj3ZuzdrZht5jcZ8g6ERyMee88WP6wgATZMwYvK7oNIVdfLU-WbmxLqxQb0juEiczAQ"}, {"id": "g4", "sec": "General Store", "name": "Fortune Refined Oil", "cat": "Oil & Refined", "price": 142, "mrp": 165, "unit": "1 L", "stock": true, "desc": "Fortune Sunlite refined oil, 1 L bottle.", "img": "https://lh3.googleusercontent.com/aida/ALJJyrDq0rETxiKK_wF2ReEzmreMtKLKzX3SonHrVB3pRpqQmVtKfBURwBrS-WRusjUDGFz_Pgs_WsF_xHVXpzxjJjhTxABqyUHsYyis2kPxI9-IH8tum5Stp-vj6swaEPZIBfZ0XVcdWlXL4NNcRDUk6qYhC2Cztb-IhkP8F9BP0Xsz80oh_6WNC9PwE1L8NoPqQbm0cFaTEPkdhz1908gzTxJYCz1zlw9kCKHIcpvnTrOgNNt7uAA"}, {"id": "g5", "sec": "General Store", "name": "Tata Iodized Namak", "cat": "Namak & Chini", "price": 26, "mrp": 28, "unit": "1 kg", "stock": true, "desc": "Tata iodized namak, 1 kg pouch.", "img": "https://lh3.googleusercontent.com/aida/ALJJyrDARbjvxf3FjZ-oH97oSyO4mk-oRAIgWQU-Amb1WTI9y5wwvCmN4_dRHJAyC7N6WnDNNGJ8BtZUUZnavAqNH9YniKGdsMndxEAAoS4HgtAypnW0E-IKAx_SM2R6VPX64zfqSNKjWBMblETmPapKDRVoUZkEss7lIIYNTRm0EsVVo8GhiWLGX4-4QMGMrLn1sg4Y7X_n3VPmk0vOksL0o6FiRXsIelqoBhIamjaWdFKlOHtgnn7i1xqU"}, {"id": "g6", "sec": "General Store", "name": "Surf Excel Saraf", "cat": "Saraf & Clean", "price": 128, "mrp": 145, "unit": "1 kg", "stock": true, "desc": "Kapde dhone ka Surf Excel, 1 kg.", "img": "https://lh3.googleusercontent.com/aida/ALJJyrAUd5a0xlTyZNwTGpbXpKGD5-Lk69SKaTUcvAmrBRkEt03SNV_nzLnbzIoZSNygqyCxT9tzZeHKaFuIWMhQX3KxDMYWiC95TrE0H5Y_yxIdTBtgxSBkrJm63Sp_5MinM5TGyYEZJdOmN5ma1zBogBhXq37FJp5hMU-nSKgxnfedPtqB1xo4t1jn0uGxbyTVP4au9NLxQ8U2MizVLlkCDW8Tgqj20wlPOJizXegyGlcs3EcOPm_UIDfI"}, {"id": "e1", "sec": "Anda (Wholesale)", "name": "Anda Tray (30 piece)", "cat": "Anda", "price": 190, "mrp": 205, "offer": true, "unit": "tray", "min": 5, "stock": true, "desc": "Aaj ka wholesale rate. Roz badalta hai.", "img": ""}, {"id": "e2", "sec": "Anda (Wholesale)", "name": "Anda Peti (360 piece)", "cat": "Anda", "price": 2200, "unit": "peti", "min": 1, "stock": true, "desc": "Bade order ke liye.", "img": ""}];
+
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2600)}
+function phone91(p){const d=String(p).replace(/\D/g,'').slice(-10);return '91'+d}
+window.addEventListener('unhandledrejection',()=>toast('Save nahi hua. Dobara login karo.'));
+
+/* ---------- Login + Storage ---------- */
+async function token(){
+  if(!CFG.apiKey)return null;
+  if(tok&&Date.now()<exp-60000)return tok;
+  if(!rt)throw 0;
+  const r=await fetch('https://securetoken.googleapis.com/v1/token?key='+CFG.apiKey,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(rt)});
+  const d=await r.json();if(!d.id_token)throw 0;
+  tok=d.id_token;rt=d.refresh_token;sessionStorage.setItem('js_rt',rt);exp=Date.now()+d.expires_in*1000;return tok;
+}
+async function url(p){const t=await token();return `${FB}/${p}.json`+(t?'?auth='+t:'')}
+async function dbGet(k){
+  if(FB){const r=await fetch(await url(k));if(!r.ok)throw 0;return await r.json()}
+  try{return JSON.parse(localStorage.getItem('js3_'+k))}catch(e){return null}
+}
+async function dbSet(k,v){
+  if(FB){const r=await fetch(await url(k),{method:'PUT',body:JSON.stringify(v)});if(!r.ok)throw 0;return}
+  localStorage.setItem('js3_'+k,JSON.stringify(v));
+}
+async function loadProducts(){const d=await dbGet('products');products=d?Object.values(d):SEED}
+const saveProducts=()=>dbSet('products',products);
+async function getOrders(){
+  if(FB){const r=await fetch(await url('orders'));if(!r.ok)throw 0;const d=await r.json()||{};return Object.entries(d).map(([k,v])=>({...v,_id:k}))}
+  return JSON.parse(localStorage.getItem('js3_orders')||'[]');
+}
+async function setStatus(id,s){
+  if(FB){const r=await fetch(await url('orders/'+id),{method:'PATCH',body:JSON.stringify({status:s})});if(!r.ok)throw 0;return}
+  const a=JSON.parse(localStorage.getItem('js3_orders')||'[]');
+  a.forEach(o=>{if(o._id===id)o.status=s});localStorage.setItem('js3_orders',JSON.stringify(a));
+}
+const AUTH='https://identitytoolkit.googleapis.com/v1/accounts';
+let ownerEmail=sessionStorage.getItem('js_em')||'';
+const jpost=(u,b)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(r=>r.json());
+function authErr(m){m=String(m||'');
+  if(/INVALID_LOGIN|INVALID_PASSWORD|EMAIL_NOT_FOUND|INVALID_EMAIL|MISSING_PASSWORD/.test(m))return 'Email ya password galat hai';
+  if(/TOO_MANY/.test(m))return 'Bahut baar galat dala. Thodi der baad try karo';
+  if(/WEAK_PASSWORD/.test(m))return 'Naya password aur mazboot rakho';
+  if(/CREDENTIAL_TOO_OLD|TOKEN_EXPIRED/.test(m))return 'Dobara login karke try karo';
+  return 'Kuch gadbad hui. Internet check karke dobara try karo';
+}
+function loginView(){
+  if(!CFG.apiKey||!FB){
+    $('#adminBody').innerHTML=`<div class="card" style="margin-top:16px"><h2 style="margin:0 0 8px;font-size:20px">Setup baaki hai</h2>
+     <p class="note" style="font-size:14px">File ke upar <b>CFG</b> me <b>fb</b> (Database URL) aur <b>apiKey</b> bharo. Dono <b>index.html</b> aur <b>dashboard.html</b> me ek jaise hone chahiye.</p></div>`;return;
+  }
+  $('#adminBody').innerHTML=`<div class="card" style="margin-top:16px"><h2 style="margin:0 0 4px;font-size:22px">Owner login</h2>
+    <p class="note" style="margin:0 0 6px">Sirf dukaan ka malik andar ja sakta hai.</p>
+    <label>Email</label><input id="em" type="email" autocomplete="username" value="${esc(ownerEmail)}">
+    <label>Password</label><input id="pw" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')login()">
+    <label style="display:flex;gap:8px;align-items:center;font-weight:500;margin:8px 0 0"><input type="checkbox" onchange="$('#pw').type=this.checked?'text':'password'"> Password dikhao</label>
+    <button class="btn" style="margin-top:14px;width:100%" onclick="login()">Andar jao</button>
+    <p class="note" style="text-align:center"><a href="javascript:void(0)" onclick="forgot()" style="color:var(--red)">Password bhool gaye?</a></p></div>`;
+}
+async function login(){
+  const em=$('#em').value.trim().toLowerCase(),pw=$('#pw').value;
+  if(!em||!pw){toast('Email aur password likho');return}
+  try{
+    const d=await jpost(AUTH+':signInWithPassword?key='+CFG.apiKey,{email:em,password:pw,returnSecureToken:true});
+    if(!d.idToken)throw d.error&&d.error.message;
+    tok=d.idToken;rt=d.refreshToken;exp=Date.now()+d.expiresIn*1000;ownerEmail=em;
+    sessionStorage.setItem('js_rt',rt);sessionStorage.setItem('js_em',em);start();
+  }catch(e){toast(authErr(e))}
+}
+async function forgot(){
+  const em=$('#em').value.trim();if(!em){toast('Pehle upar apna email likho');return}
+  try{await jpost(AUTH+':sendOobCode?key='+CFG.apiKey,{requestType:'PASSWORD_RESET',email:em})}catch(e){}
+  toast('Agar ye sahi email hai to password badalne ka link bhej diya hai');
+}
+function logout(){tok=null;rt='';sessionStorage.removeItem('js_rt');loginView()}
+async function start(){try{await loadProducts()}catch(e){}renderAdmin()}
+function renderSettings(){
+  $('#tabBody').innerHTML=`<div class="card"><h2 style="margin:0 0 4px;font-size:20px">Password badlo</h2>
+   <div class="note" style="margin:0">Aapka login: <b>${esc(ownerEmail)}</b></div>
+   <label>Abhi ka password</label><input id="cp" type="password" autocomplete="current-password">
+   <label>Naya password (kam se kam 8 akshar)</label><input id="np" type="password" autocomplete="new-password">
+   <label>Naya password dobara likho</label><input id="np2" type="password" autocomplete="new-password">
+   <button class="btn" style="margin-top:14px;width:100%" onclick="changePw()">Password badlo</button>
+   <p class="note">Password badalte hi dusre phone/computer par jo login khule the, wo band ho jayenge.</p></div>`;
+}
+async function changePw(){
+  const cp=$('#cp').value,np=$('#np').value,n2=$('#np2').value;
+  if(!cp){toast('Abhi ka password likho');return}
+  if(np.length<8){toast('Naya password kam se kam 8 akshar ka ho');return}
+  if(np!==n2){toast('Dono naye password same nahi hain');return}
+  if(np===cp){toast('Naya password purane se alag rakho');return}
+  try{
+    let d=await jpost(AUTH+':signInWithPassword?key='+CFG.apiKey,{email:ownerEmail,password:cp,returnSecureToken:true});
+    if(!d.idToken)throw 'INVALID_LOGIN';
+    d=await jpost(AUTH+':update?key='+CFG.apiKey,{idToken:d.idToken,password:np,returnSecureToken:true});
+    if(!d.idToken)throw d.error&&d.error.message;
+    tok=d.idToken;rt=d.refreshToken;exp=Date.now()+d.expiresIn*1000;sessionStorage.setItem('js_rt',rt);
+    ['cp','np','np2'].forEach(i=>$('#'+i).value='');toast('Password badal gaya ✓');
+  }catch(e){toast(/INVALID/.test(String(e))?'Abhi ka password galat hai':authErr(e))}
+}
+
+/* ---------- Dashboard ---------- */
+function renderAdmin(){
+  $('#adminBody').innerHTML=`<div class="tabs">
+   <button class="btn ${tab==='orders'?'':'ghost'}" onclick="tab='orders';renderAdmin()">📦 Orders</button>
+   <button class="btn ${tab==='items'?'':'ghost'}" onclick="tab='items';renderAdmin()">🛒 Saman</button>
+   <button class="btn ${tab==='settings'?'':'ghost'}" style="flex:.45" aria-label="Setting" onclick="tab='settings';renderAdmin()">⚙️</button>
+   <button class="btn ghost" style="flex:.7" onclick="logout()">Logout</button></div>
+   <div id="tabBody"></div>`;
+  tab==='orders'?renderOrders():tab==='items'?renderItems():renderSettings();
+}
+let ofilter='Sab';
+async function renderOrders(){
+  let a=[],bad=false;try{a=await getOrders()}catch(e){bad=true}
+  a.sort((x,y)=>String(y.time).localeCompare(String(x.time)));
+  const el=$('#tabBody');if(!el)return;
+  const td=new Date().toDateString(),today=a.filter(o=>new Date(o.time).toDateString()===td);
+  const cnt=st=>a.filter(o=>o.status===st).length;
+  const sum=today.filter(o=>o.status!=='Cancel').reduce((t,o)=>t+(+o.total||0),0);
+  const list=ofilter==='Sab'?a:a.filter(o=>o.status===ofilter);
+  el.innerHTML=(bad?'<div class="warn" style="margin-bottom:10px">Orders load nahi ho paye. Internet check karo, ya logout karke dobara login karo.</div>':'')+`<div class="stats">
+    <div class="stat hot"><b>${cnt('Naya')}</b><span>Naye order</span></div>
+    <div class="stat"><b>${today.length}</b><span>Aaj ke order</span></div>
+    <div class="stat"><b>${money(sum)}</b><span>Aaj ki bikri</span></div></div>
+   <div class="chips">${['Sab','Naya','Confirm','Delivered','Cancel'].map(st=>`<button class="chip ${ofilter===st?'on':''}" onclick="ofilter='${st}';renderOrders()">${st}${st==='Sab'?' '+a.length:' '+cnt(st)}</button>`).join('')}<button class="chip" onclick="renderOrders()">🔄 Refresh</button></div>`+
+  (list.length?list.map(o=>`
+   <div class="card oc s-${o.status}"><div class="top"><div><div class="nm">${esc(o.name)}</div>
+     <div class="note" style="margin:2px 0 0">#${esc(o.id)} · ${new Date(o.time).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}</div></div>
+     <span class="tag s-${o.status}">${o.status}</span></div>
+    <div class="items">${(o.items||[]).map(x=>`<div><span>${esc(x.n)} × ${x.q}</span><b>${money(x.r*x.q)}</b></div>`).join('')}</div>
+    <div class="gt"><span>Total</span><span>${money(o.total)}</span></div>
+    ${o.addr?`<div class="note">📍 ${esc(o.addr)}</div>`:''}
+    <div class="meta"><span class="pill">⏰ ${esc(o.when||'-')}</span><span class="pill">💳 ${esc(o.pay||'-')}</span>${o.coupon?`<span class="pill">🏷 ${esc(o.coupon)}</span>`:''}${o.note?`<span class="pill">📝 ${esc(o.note)}</span>`:''}</div>
+    <div class="acts">
+     <a class="btn sm" style="text-decoration:none" href="tel:+${phone91(o.phone)}">📞 Call</a>
+     <a class="btn sm ok" style="text-decoration:none" href="https://wa.me/${phone91(o.phone)}?text=${encodeURIComponent('Namaste '+o.name+', '+CFG.shop+' se. Aapka order '+o.id+' ('+money(o.total)+') confirm ho gaya hai. Saman jaldi pahuncha denge.')}">WhatsApp</a>
+     ${o.loc?`<a class="btn sm ghost" style="text-decoration:none" href="${esc(o.loc)}" target="_blank">🗺 Map</a>`:''}
+     <select onchange="setStatus('${o._id}',this.value).then(renderOrders)">${['Naya','Confirm','Delivered','Cancel'].map(st=>`<option ${st===o.status?'selected':''}>${st}</option>`).join('')}</select>
+    </div></div>`).join(''):`<div class="empty"><b>📭</b>${ofilter==='Sab'?'Abhi koi order nahi aaya.':'Is status ka koi order nahi hai.'}</div>`)+
+   (FB?'':'<div class="warn">⚠ Firebase set nahi hai, isliye orders sirf is phone ke browser me dikhenge.</div>');
+}
+function renderItems(){
+  const e=products.find(p=>p.id===editId)||{sec:SECS[0],min:1,name:'',cat:'',price:'',unit:'piece',desc:'',stock:true,img:''};
+  $('#tabBody').innerHTML=`<div class="card"><h2 style="margin:0;font-size:20px">${editId?'Saman badlo':'Naya saman jodo'}</h2>
+   <label>Section</label><select id="fSec">${SECS.map(x=>`<option ${x===secOf(e)?'selected':''}>${x}</option>`).join('')}</select>
+   <label>Naam</label><input id="fN" value="${esc(e.name)}">
+   <div class="row"><div style="flex:1"><label>Category</label><input id="fC" list="cl" value="${esc(e.cat)}"><datalist id="cl">${[...new Set(products.map(p=>p.cat))].map(c=>`<option value="${esc(c)}">`).join('')}</datalist></div>
+   <div style="flex:1"><label>Rate (₹)</label><input id="fP" type="number" inputmode="numeric" value="${esc(e.price)}"></div></div>
+   <div class="row"><div style="flex:1"><label>Pack (5 kg, 1 L, tray)</label><input id="fU" value="${esc(e.unit)}"></div><div style="flex:1"><label>Kam se kam order</label><input id="fM" type="number" inputmode="numeric" value="${e.min||1}"></div></div>
+   <div class="row"><div style="flex:1"><label>Purana rate / MRP (optional)</label><input id="fMrp" type="number" inputmode="numeric" value="${e.mrp||''}"></div><label style="flex:1;margin-top:22px"><input id="fO" type="checkbox" ${e.offer?'checked':''}> 🔥 Aaj ka special offer</label></div>
+   <label>Chhota detail</label><input id="fD" value="${esc(e.desc)}">
+   <label>Badge (jaise BESTSELLER, optional)</label><input id="fB" value="${esc(e.badge||'')}">
+   <label>Highlights, har line me "Naam: value" (optional)</label><textarea id="fI" rows="3" style="width:100%;padding:11px;border:1px solid var(--line);border-radius:8px;font:inherit">${esc(e.info||'')}</textarea>
+   <label>Dusre pack size, har line me "pack = rate = MRP" (optional)</label><textarea id="fK" rows="2" placeholder="10 kg = 455 = 540" style="width:100%;padding:11px;border:1px solid var(--line);border-radius:8px;font:inherit">${esc(e.packs||'')}</textarea>
+   <label>Photo</label><input id="fImg" type="file" accept="image/*" onchange="pickImg(this)">
+   <div class="row" style="margin-top:8px"><div class="thumb" id="fPrev">${e.img?`<img src="${e.img}">`:'🛏️'}</div>
+   <label style="margin:0"><input id="fS" type="checkbox" ${e.stock?'checked':''}> Stock me hai</label></div>
+   <div class="row" style="margin-top:12px"><button class="btn" onclick="saveItem()">Save karo</button>${editId?'<button class="btn ghost" onclick="editId=null;renderItems()">Cancel</button>':''}</div></div>
+   ${FB?'':'<div class="warn">⚠ Firebase set nahi hai. Saman sirf is phone ke browser me save ho raha hai, doosre phone par nahi dikhega.</div>'}
+   ${products.map(p=>`<div class="arow"><div class="thumb">${p.img?`<img src="${p.img}">`:'🛏️'}</div>
+    <div class="nm"><b>${esc(p.name)}</b><br><span class="note">${esc(secOf(p))} · ${esc(p.cat)}</span></div>
+    <input class="pi" type="number" value="${p.price}" onchange="quickPrice('${p.id}',this.value)">
+    <button class="btn sm ${p.stock?'':'red'}" onclick="toggleStock('${p.id}')">${p.stock?'Hai':'Khatam'}</button>
+    <button class="btn sm ${p.offer?'acc':'ghost'}" title="Aaj ka offer" onclick="toggleOffer('${p.id}')">🔥</button>
+    <button class="btn sm ghost" onclick="editId='${p.id}';renderItems();scrollTo(0,0)">✏️</button>
+    <button class="btn sm red" onclick="delItem('${p.id}')">🗑</button></div>`).join('')}
+   <p class="note">Rate box me naya rate likhkar bahar tap karo, wahi save ho jayega.</p>`;
+  window._img=e.img||'';
+}
+function pickImg(inp){
+  const f=inp.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{const im=new Image();im.onload=()=>{
+    const m=520,s=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');
+    c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+    window._img=c.toDataURL('image/jpeg',.72);$('#fPrev').innerHTML=`<img src="${window._img}">`};im.src=r.result};
+  r.readAsDataURL(f);
+}
+async function saveItem(){
+  const n=$('#fN').value.trim(),p=parseFloat($('#fP').value);
+  if(!n||isNaN(p)){toast('Naam aur rate zaroori hai');return}
+  const o={id:editId||'p'+Date.now(),sec:$('#fSec').value,min:Math.max(1,parseInt($('#fM').value)||1),mrp:parseFloat($('#fMrp').value)||0,offer:$('#fO').checked,name:n,cat:$('#fC').value.trim()||'Other',price:p,unit:$('#fU').value.trim()||'piece',desc:$('#fD').value.trim(),badge:$('#fB').value.trim(),info:$('#fI').value.trim(),packs:$('#fK').value.trim(),stock:$('#fS').checked,img:window._img||''};
+  const i=products.findIndex(x=>x.id===o.id);
+  if(i>=0)products[i]=o;else products.unshift(o);
+  editId=null;await saveProducts();toast('Save ho gaya');renderItems();
+}
+async function quickPrice(id,v){const p=products.find(x=>x.id===id);if(p&&!isNaN(parseFloat(v))){p.price=parseFloat(v);await saveProducts();toast('Rate badal diya')}}
+async function toggleStock(id){const p=products.find(x=>x.id===id);p.stock=!p.stock;await saveProducts();renderItems()}
+async function toggleOffer(id){const p=products.find(x=>x.id===id);p.offer=!p.offer;await saveProducts();renderItems()}
+async function delItem(id){if(!confirm('Ye saman hata dein?'))return;products=products.filter(x=>x.id!==id);await saveProducts();renderItems()}
+
+
+/* ---------- Start ---------- */
+$('#shopArea').textContent=CFG.shop;
+setInterval(()=>{if($('#tabBody')&&tab==='orders')renderOrders()},30000);
+if(CFG.apiKey&&FB&&rt){token().then(start).catch(loginView)}else loginView();
+</script>
+</body>
+</html>
