@@ -132,13 +132,45 @@ async function loadProducts(){
     products.forEach(p=>{
       if(p.img){needMig=true;imgSaved[p.id]=''}
       else{if(im[p.id])p.img=im[p.id];imgSaved[p.id]=im[p.id]||''}
+      if(p.img&&!p.ar)needMig=true;
     });
   }
   loadOk=true;
 }
 /* Photos alag node (images/<id>) mein, saman ki list halki. Pehle photos, phir list. */
+
+/* Frame photo ke hisaab se: photo ka shape (ar) aur kinare ka rang (bg) saman ke saath save hota hai */
+function imgMeta(src){return new Promise(ok=>{
+  const im=new Image();
+  im.onload=()=>{
+    const W=im.naturalWidth,H=im.naturalHeight;if(!W||!H)return ok(null);
+    const ar=Math.round(W/H*1000)/1000;let bg='';
+    try{
+      const k=48/Math.max(W,H),w=Math.max(4,Math.round(W*k)),h=Math.max(4,Math.round(H*k));
+      const c=document.createElement('canvas');c.width=w;c.height=h;
+      const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,w,h);
+      const D=x.getImageData(0,0,w,h).data,R=[],G=[],B=[];let tr=0,n=0;
+      const at=(px,py)=>{const o=(py*w+px)*4;n++;if(D[o+3]<200){tr++;return}R.push(D[o]);G.push(D[o+1]);B.push(D[o+2])};
+      for(let px=0;px<w;px++){at(px,0);at(px,h-1)}for(let py=1;py<h-1;py++){at(0,py);at(w-1,py)}
+      if(!(tr>n*.3||R.length<8)){
+        const med=a=>a.slice().sort((p,q)=>p-q)[a.length>>1],r=med(R),g=med(G),b=med(B);
+        let bad=0;for(let t=0;t<R.length;t++){if(Math.abs(R[t]-r)+Math.abs(G[t]-g)+Math.abs(B[t]-b)>90)bad++}
+        if(bad<=R.length*.35)bg='#'+[r,g,b].map(v=>v.toString(16).padStart(2,'0')).join('');
+      }
+    }catch(e){}
+    ok({ar,bg});
+  };
+  im.onerror=()=>ok(null);im.src=src;
+})}
+async function fillMeta(){
+  for(const p of products){
+    if(!p.img){delete p.ar;delete p.bg;continue}
+    if(!p.ar||(imgSaved[p.id]||'')!==p.img){const m=await imgMeta(p.img);if(m){p.ar=m.ar;p.bg=m.bg}}
+  }
+}
 async function saveProducts(){
   if(!loadOk)throw new Error('load nahi hua');
+  await fillMeta();
   if(!FB){await dbSet('products',products);fromDB=true;return}
   const ids=new Set(products.map(p=>p.id)),jobs=[];
   products.forEach(p=>{const c=p.img||'';if(c!==(imgSaved[p.id]||''))jobs.push([p.id,c])});
@@ -223,7 +255,7 @@ async function start(){
   try{await loadCats();await loadOff()}catch(e){}
   renderAdmin();
   if(bad){alert('Saman load nahi hua, isliye save band hai (purana data surakshit hai). Internet check karo, Firebase rules mein "images" wala hissa publish karo, phir page refresh karo.');return}
-  if(needMig){toast('Photos alag jagah ja rahi hain, thoda ruko…');try{await saveProducts();needMig=false;toast('Photos shift ho gayi ✓ Ab app tez chalegi')}catch(e){toast('Shift nahi hua. Rules publish karke page refresh karo')}}
+  if(needMig){toast('Photo frame set ho rahe hain, thoda ruko…');try{await saveProducts();needMig=false;toast('Frame set ho gaye ✓')}catch(e){toast('Nahi hua. Rules publish karke page refresh karo')}}
 }
 function renderSettings(){
   $('#tabBody').innerHTML=`<div class="card"><h2 style="margin:0 0 4px;font-size:20px">Photo ki quality</h2>
@@ -348,11 +380,14 @@ function setImgQ(k){if(!IMGQ[k])k='normal';[IMG_MAX,IMG_KB]=IMGQ[k];try{localSto
 try{setImgQ(localStorage.getItem('jd_imgq')||'normal')}catch(e){}
 const WEBP=(()=>{try{return document.createElement('canvas').toDataURL('image/webp').startsWith('data:image/webp')}catch(e){return false}})();
 const dataBytes=d=>Math.round((String(d).length-23)*0.75);
-async function shrinkImage(src,maxPx=IMG_MAX,kb=IMG_KB){
+
+async function shrinkImage(src,maxPx=IMG_MAX,kb=IMG_KB,keepAlpha=false){
   const blob=(src instanceof Blob)?src:await (await fetch(src)).blob();
   let bmp;
   try{bmp=await createImageBitmap(blob,{imageOrientation:'from-image'})}
   catch(e){bmp=await new Promise((ok,bad)=>{const u=URL.createObjectURL(blob),im=new Image();im.onload=()=>ok(im);im.onerror=bad;im.src=u})}
+  let alpha=false;
+  if(keepAlpha||(WEBP&&blob.type==='image/png'))alpha=WEBP;
   const w=bmp.width,h=bmp.height;
   let sc=Math.min(1,maxPx/Math.max(w,h));
   const floor=Math.min(1,Math.min(220,maxPx)/Math.max(w,h));
@@ -364,7 +399,7 @@ async function shrinkImage(src,maxPx=IMG_MAX,kb=IMG_KB){
     while(cw/2>=tw){const c=document.createElement('canvas');cw=Math.round(cw/2);ch=Math.round(ch/2);c.width=cw;c.height=ch;
       const x=c.getContext('2d');x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(cur,0,0,cw,ch);cur=c}
     const c=document.createElement('canvas');c.width=tw;c.height=th;
-    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,tw,th);x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(cur,0,0,tw,th);return c};
+    const x=c.getContext('2d');if(!alpha){x.fillStyle='#fff';x.fillRect(0,0,tw,th)}x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(cur,0,0,tw,th);return c};
   let out='';
   for(let r=0;r<8;r++){
     const c=draw(sc);
@@ -510,6 +545,7 @@ function itemFilter(){
   document.querySelectorAll('.arow[data-n]').forEach(r=>{const ok=(!q||r.dataset.n.includes(q))&&(!npOnly||r.dataset.np==='1');r.style.display=ok?'':'none';if(!ok){const c=r.querySelector('.sel');if(c)c.checked=false}});selUpd();
   const b=$('#npBtn');if(b)b.classList.toggle('on',npOnly);
 }
+
 function qPhoto(id){
   qId=id;let i=$('#qImg');
   if(!i){i=document.createElement('input');i.type='file';i.accept='image/*';i.id='qImg';i.style.display='none';i.onchange=qPhotoGo;document.body.appendChild(i)}
