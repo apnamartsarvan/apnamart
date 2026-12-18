@@ -21,7 +21,7 @@ header h1{margin:0;font-size:21px}header p{margin:2px 0 0;font-size:13px;opacity
 .tabs .btn.ghost{border:0}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
 .stat{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 10px;text-align:center}
-.stat b{display:block;font:400 22px Alata,sans-serif;color:var(--navy)}.stat span{font-size:11.5px;color:var(--mut)}
+.stat b{display:block;font:400 22px Alata,sans-serif;color:var(--navy)}.stat span{font-size:12px;color:var(--mut)}
 .stat.hot{background:#FFF4D0;border-color:var(--gold)}.stat.hot b{color:var(--red)}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px}
 .chip{border:1px solid var(--line);background:#fff;border-radius:99px;padding:8px 14px;font:inherit;font-weight:600;font-size:13px;white-space:nowrap;cursor:pointer;color:var(--var)}
@@ -79,7 +79,7 @@ html[data-t=dark] .pk2{background:#4a3a00;color:#ffe9a6}
 <link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Lobster&family=Bangers&family=Righteous&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
 </head>
 <body>
-<header><div class="hrow"><div class="logo">J</div><div><h1>Owner Dashboard</h1><p id="shopArea"></p></div></div></header>
+<header><div class="hrow"><div class="logo">A</div><div><h1>Owner Dashboard</h1><p id="shopArea"></p></div></div></header>
 <div class="wrap" id="adminBody"></div>
 <div class="md" id="md"><div class="mb" id="mb"></div></div>
 <div class="toast" id="toast"></div>
@@ -182,9 +182,21 @@ async function saveProducts(){
   await dbSet('products',products.map(p=>{const {img,...r}=p;r.hi=img?1:0;return r}));
   fromDB=true;
 }
+const ST=['Naya','Confirm','Delivered','Cancel'];
+/* Customer ka bheja data page mein jaane se pehle saaf karo (fake order se bachne ke liye) */
+function safeLoc(u){u=String(u||'');return /^https:\/\/(maps\.google\.com|www\.google\.com\/maps|maps\.app\.goo\.gl|goo\.gl\/maps)[\/?]/i.test(u)?u:''}
+function cleanOrder(v,k){
+  const its=Array.isArray(v.items)?v.items:(v.items&&typeof v.items==='object'?Object.values(v.items):[]);
+  return {_id:String(k),id:String(v.id==null?'':v.id).slice(0,40),time:String(v.time||''),name:String(v.name==null?'':v.name).slice(0,80),
+    phone:String(v.phone||'').replace(/\D/g,'').slice(-10),addr:String(v.addr==null?'':v.addr).slice(0,400),loc:safeLoc(v.loc),
+    total:Number(v.total)||0,when:String(v.when==null?'':v.when).slice(0,80),note:String(v.note==null?'':v.note).slice(0,300),
+    pay:String(v.pay==null?'':v.pay).slice(0,20),coupon:String(v.coupon==null?'':v.coupon).slice(0,30),
+    status:ST.includes(v.status)?v.status:'Naya',
+    items:its.filter(x=>x&&typeof x==='object').map(x=>({n:String(x.n==null?'':x.n).slice(0,120),q:Number(x.q)||0,r:Number(x.r)||0,k:String(x.k||'')}))};
+}
 async function getOrders(){
-  if(FB){const r=await fetch(await url('orders'));if(!r.ok)throw 0;const d=await r.json()||{};return _oc=Object.entries(d).map(([k,v])=>({...v,_id:k}))}
-  return JSON.parse(localStorage.getItem('js3_orders')||'[]');
+  if(FB){const r=await fetch(await url('orders'));if(!r.ok)throw 0;const d=await r.json()||{};return _oc=Object.entries(d).filter(([k,v])=>v&&typeof v==='object').map(([k,v])=>cleanOrder(v,k))}
+  return JSON.parse(localStorage.getItem('js3_orders')||'[]').map(o=>cleanOrder(o,o._id||o.id));
 }
 let _oc=[];
 const WAMSG={
@@ -320,7 +332,7 @@ async function renderOrders(){
     <div class="meta"><span class="pill">⏰ ${esc(o.when||'-')}</span><span class="pill">💳 ${esc(o.pay||'-')}</span>${o.coupon?`<span class="pill">🏷 ${esc(o.coupon)}</span>`:''}${o.note?`<span class="pill">📝 ${esc(o.note)}</span>`:''}</div>
     <div class="acts">
      <a class="btn sm" style="text-decoration:none" href="tel:+${phone91(o.phone)}">📞 Call</a>
-     <a class="btn sm ok" style="text-decoration:none" href="https://wa.me/${phone91(o.phone)}?text=${encodeURIComponent('Namaste '+o.name+', '+CFG.shop+' se. Aapka order '+o.id+' ('+money(o.total)+') confirm ho gaya hai. Saman jaldi pahuncha denge.')}">WhatsApp</a>
+     <a class="btn sm ok" style="text-decoration:none" href="https://wa.me/${phone91(o.phone)}?text=${encodeURIComponent('Hello '+o.name+', this is '+CFG.shop+' regarding your order '+o.id+' ('+money(o.total)+').')}">WhatsApp</a>
      ${o.loc?`<a class="btn sm ghost" style="text-decoration:none" href="${esc(o.loc)}" target="_blank">🗺 Map</a>`:''}
      <select onchange="setStatus('${o._id}',this.value).then(renderOrders)">${['Naya','Confirm','Delivered','Cancel'].map(st=>`<option ${st===o.status?'selected':''}>${st}</option>`).join('')}</select>
     </div></div>`).join(''):`<div class="empty"><b>📭</b>${ofilter==='Sab'?'Abhi koi order nahi aaya.':'Is status ka koi order nahi hai.'}</div>`)+
@@ -352,6 +364,7 @@ function renderItems(){
     <button class="btn sm ${p.stock?'':'red'}" onclick="toggleStock('${p.id}')">${p.stock?'Hai':'Khatam'}</button>
     <button class="btn sm ${p.offer?'acc':'ghost'}" title="Aaj ka offer" onclick="toggleOffer('${p.id}')">🔥</button>
     <button class="btn sm ${p.img?'ghost':'acc'}" aria-label="Photo lagao" onclick="qPhoto('${p.id}')">📷</button>
+    <button class="btn sm ${p.mo?'acc':'ghost'}" aria-label="Monthly pack" onclick="toggleMo('${p.id}',this)">📅</button>
     <button class="btn sm ghost" onclick="editId='${p.id}';renderItems();scrollTo(0,0)">✏️</button>
     <button class="btn sm red" onclick="delItem('${p.id}')">🗑</button></div>`).join('')}
    <p class="note">Rate box me naya rate likhkar bahar tap karo, wahi save ho jayega.</p>`;
@@ -500,7 +513,7 @@ function bulkSample(){
 function renderBulk(){
   const b=$('#bulkBox');if(!b)return;
   const msg=bulkMsg?`<div class="card" style="background:var(--okc);color:var(--okt)">${esc(bulkMsg)}</div>`:'';
-  if(!bulkOpen){b.innerHTML=msg+`<div class="row" style="flex-wrap:wrap;margin-bottom:12px"><button class="btn acc" onclick="bulkOpen=true;bulkMsg='';renderBulk()">📥 Bulk upload (100+ saman)</button><button class="btn ghost" onclick="shrinkAllOld()">🗜 Purani photos chhoti karo</button><button class="btn" onclick="openCats()">🗂 Categories</button><button class="btn" onclick="openOffer()">⭐ Offer settings</button></div>`;return}
+  if(!bulkOpen){b.innerHTML=msg+`<div class="row" style="flex-wrap:wrap;margin-bottom:12px"><button class="btn acc" onclick="bulkOpen=true;bulkMsg='';renderBulk()">📥 Bulk upload (100+ saman)</button><button class="btn ghost" onclick="shrinkAllOld()">🗜 Purani photos chhoti karo</button><button class="btn" onclick="openCats()">🗂 Categories</button><button class="btn" onclick="openOffer()">⭐ Offer settings</button><button class="btn" onclick="openBanners()">🖼 Banners</button></div>`;return}
   b.innerHTML=`<div class="card"><h2 style="margin:0 0 6px;font-size:20px">Bulk upload</h2>
    <p class="note" style="font-size:13px;margin:0 0 6px">1) Sample sheet download karo aur Google Sheet/Excel me saman bharo. 2) Saari rows copy karke neeche paste karo, ya CSV file chuno. 3) Photos chuno. 4) Check karo, phir Import karo. Photo apne aap chhoti ho jayegi (quality ⚙️ Setting me chun sakte ho).</p>
    <button class="btn sm ghost" onclick="bulkSample()">⬇ Sample sheet</button>
@@ -546,6 +559,12 @@ function itemFilter(){
   const b=$('#npBtn');if(b)b.classList.toggle('on',npOnly);
 }
 
+async function toggleMo(id,b){
+  const p=products.find(x=>x.id===id);if(!p)return;
+  const prev=p.mo?1:0;p.mo=prev?0:1;
+  try{await saveProducts();b.className='btn sm '+(p.mo?'acc':'ghost');toast(p.mo?'Monthly pack mein joda ✓':'Monthly se hataya')}
+  catch(e){p.mo=prev;toast('Save nahi hua. Internet check karo')}
+}
 function qPhoto(id){
   qId=id;let i=$('#qImg');
   if(!i){i=document.createElement('input');i.type='file';i.accept='image/*';i.id='qImg';i.style.display='none';i.onchange=qPhotoGo;document.body.appendChild(i)}
@@ -640,6 +659,77 @@ const OFFONTS=['Alata','Pacifico','Lobster','Bangers','Righteous','Playfair Disp
 const THEMES={brown:['#4a2209','#8a4a14','#d8923a','#6d3510'],red:['#5c0b10','#a3141c','#e8503a','#6d0f14'],green:['#0b3d1c','#1c7a3a','#5cc06f','#0f4a22'],blue:['#0b1f5e','#1c3fa3','#5b8def','#102a74'],purple:['#3b0f5c','#7a2aa8','#c27be8','#4a1470'],black:['#0a0a0a','#262626','#b8860b','#0a0a0a']};
 let OFFS=Object.assign({},OFFD),od={};
 async function loadOff(){try{const o=await dbGet('settings/offer');OFFS=Object.assign({},OFFD,o&&typeof o==='object'?o:{})}catch(e){OFFS=Object.assign({},OFFD)}}
+
+/* ---------- Scrolling banners (dukaan ke upar ghoomne wale offer) ---------- */
+const BCOL={green:'Hara',orange:'Narangi',blue:'Neela',purple:'Jamuni',red:'Laal',teal:'Firozi'};
+const BHEX={green:['#06351f','#1aa05a'],orange:['#b33a00','#ff9a2e'],blue:['#0b1f5e','#4a86f0'],purple:['#3b0f5c','#b06be0'],red:['#6d0f14','#e8503a'],teal:['#044b4f','#25b5b0']};
+const BDEF=[
+ {t:'FREE Home Delivery',s:'On every order. No delivery charge.',b:'Order now ›',c:'orange',l:''},
+ {t:'Wholesale 5 kg+ Packs',s:'Buy big, save more on every pack.',b:'View packs ›',c:'blue',l:'ws'},
+ {t:'Under ₹150',s:'Everyday items at pocket-friendly prices.',b:'Explore ›',c:'purple',l:'u150'},
+ {t:'Daily Essentials',s:'Atta, dal, oil, rice at wholesale rates.',b:'Shop now ›',c:'teal',l:''}
+];
+let bd={off:false,list:[]},bdGone=[];
+const bid=()=>'b'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+async function openBanners(){
+  bd={off:false,list:[]};bdGone=[];
+  $('#mb').innerHTML='<h2>🖼 Banners</h2><p class="note">Load ho raha hai…</p>';openMd();
+  let cur=null;try{cur=await dbGet('settings/banners')}catch(e){}
+  let l=[];
+  if(cur&&typeof cur==='object'){bd.off=!!cur.off;l=(Array.isArray(cur.list)?cur.list:Object.values(cur.list||{})).filter(x=>x&&x.t)}
+  if(!l.length&&!(cur&&cur.off))l=BDEF.map(x=>({...x}));
+  l.forEach(x=>{if(!x.id)x.id=bid()});
+  await Promise.all(l.map(async x=>{x.img='';x.imgNew=false;if(x.hi){try{const v=await dbGet('images/bn_'+x.id);if(typeof v==='string')x.img=v}catch(e){}}}));
+  bd.list=l;drawBanners();
+}
+function bLinkOpts(sel){
+  const cats=[...new Set([...CATS.map(c=>c.name),...products.map(p=>p.cat).filter(Boolean)])];
+  const o=[['','Kuch nahi (sirf dikhana)'],['mo','📅 Monthly Ration'],['ws','Wholesale 5 kg+'],['u150','Under ₹150'],...cats.map(c=>['cat:'+c,'Category: '+c])];
+  return o.map(([v,t])=>`<option value="${esc(v)}" ${v===sel?'selected':''}>${esc(t)}</option>`).join('');
+}
+function drawBanners(){
+  const l=bd.list;
+  $('#mb').innerHTML=`<h2>🖼 Banners (upar ghoomne wale offer)</h2>
+  <p class="note" style="font-size:13px">Dukaan ke upar ye banners apne aap ghoomte hain. Zyada se zyada 5. Text English mein likho.</p>
+  <label style="display:flex;gap:8px;align-items:center;font-size:15px;margin:6px 0 10px"><input type="checkbox" ${bd.off?'':'checked'} onchange="bd.off=!this.checked"> Banners dukaan mein dikhao</label>
+  ${l.map((b,i)=>{const t=BHEX[b.c]||BHEX.green;return `<div class="card" style="padding:12px;margin-bottom:10px">
+   <div style="border-radius:12px;padding:10px 12px;color:#fff;background:linear-gradient(120deg,${t[0]},${t[1]});display:flex;align-items:center;gap:8px;min-height:64px">
+     <div style="flex:1;min-width:0"><b style="font-size:16px">${esc(b.t||'Title')}</b><div style="font-size:13px;opacity:.95">${esc(b.s||'')}</div>${b.b?`<span style="display:inline-block;margin-top:6px;background:#fff;color:#111;font-weight:800;font-size:12px;padding:3px 10px;border-radius:99px">${esc(b.b)}</span>`:''}</div>
+     ${b.img?`<img src="${b.img}" style="height:60px;max-width:35%;object-fit:contain">`:''}</div>
+   <input style="margin-top:8px" placeholder="Title (bada text)" maxlength="40" value="${esc(b.t)}" oninput="bd.list[${i}].t=this.value">
+   <input placeholder="Chhota text (optional)" maxlength="70" value="${esc(b.s||'')}" oninput="bd.list[${i}].s=this.value">
+   <input placeholder="Button ka text, jaise Shop now ›" maxlength="22" value="${esc(b.b||'')}" oninput="bd.list[${i}].b=this.value">
+   <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:6px">
+     <select onchange="bd.list[${i}].c=this.value;drawBanners()">${Object.entries(BCOL).map(([k,v])=>`<option value="${k}" ${k===b.c?'selected':''}>Rang: ${v}</option>`).join('')}</select>
+     <select onchange="bd.list[${i}].l=this.value">${bLinkOpts(b.l||'')}</select></div>
+   <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">
+     <label class="btn sm ghost" style="cursor:pointer">📷 Photo<input type="file" accept="image/*" hidden onchange="bnPhoto(${i},this)"></label>
+     ${b.img?`<button class="btn sm ghost" onclick="bd.list[${i}].img='';bd.list[${i}].imgNew=true;drawBanners()">Photo hatao</button>`:''}
+     <button class="btn sm ghost" ${i?'':'disabled'} onclick="bnMove(${i},-1)">↑</button><button class="btn sm ghost" ${i<l.length-1?'':'disabled'} onclick="bnMove(${i},1)">↓</button>
+     <button class="btn sm ghost" style="color:#B42318" onclick="bnDel(${i})">🗑 Hatao</button></div>
+  </div>`}).join('')}
+  <div class="row" style="gap:8px;flex-wrap:wrap;margin:6px 0 12px">
+    ${l.length<5?'<button class="btn" onclick="bnAdd()">➕ Naya banner</button>':''}
+    <button class="btn ghost" onclick="bnReset()">↺ Pehle jaise banners</button></div>
+  <p class="note" style="font-size:12px">Photo ka background transparent (PNG) ho to sabse achha dikhta hai.</p>
+  <div class="row" style="gap:8px"><button class="btn acc" style="font-size:16px" onclick="bnSave()">✓ Save karo</button><button class="btn ghost" style="font-size:16px" onclick="closeMd()">Band karo</button></div>`;
+}
+function bnAdd(){if(bd.list.length>=5)return;bd.list.push({id:bid(),t:'',s:'',b:'Shop now ›',c:'green',l:'',img:'',imgNew:false});drawBanners()}
+function bnDel(i){const b=bd.list[i];if(b.hi)bdGone.push(b.id);bd.list.splice(i,1);drawBanners()}
+function bnMove(i,k){const a=bd.list,j=i+k;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];drawBanners()}
+function bnReset(){bd.list.forEach(b=>{if(b.hi)bdGone.push(b.id)});bd.off=false;bd.list=BDEF.map(x=>({...x,id:bid(),img:'',imgNew:false}));drawBanners()}
+async function bnPhoto(i,inp){const f=inp.files[0];if(!f)return;try{toast('Photo chhoti ho rahi hai…');const d=await shrinkImage(f,520,45,true);bd.list[i].img=d;bd.list[i].imgNew=true;drawBanners();toast('Photo lag gayi ✓')}catch(e){toast('Ye photo nahi khuli')}}
+async function bnSave(){
+  const l=bd.list.filter(b=>(b.t||'').trim());
+  if(!l.length&&!bd.off){toast('Kam se kam ek banner mein Title likho');return}
+  try{
+    for(const id of bdGone)await dbSet('images/bn_'+id,null);
+    for(const b of l){if(b.imgNew||(b.hi&&!b.img)){await dbSet('images/bn_'+b.id,b.img||null)}}
+    const out=l.map(b=>({id:b.id,t:b.t.trim().slice(0,40),s:(b.s||'').trim().slice(0,70),b:(b.b||'').trim().slice(0,22),c:b.c||'green',l:b.l||'',hi:b.img?1:0}));
+    await dbSet('settings/banners',{off:!!bd.off,list:out});
+  }catch(e){toast('Save nahi hua. Internet check karo ya dobara login karo');return}
+  closeMd();bulkMsg='✓ Banners save ho gaye. Dukaan mein ab naye banners dikhenge.';renderItems();
+}
 function openOffer(){od=Object.assign({},OFFS);drawOffer();openMd()}
 function offPrev(){
   const t=THEMES[od.theme]||THEMES.brown,pv=$('#opv');if(!pv)return;
@@ -654,7 +744,7 @@ function drawOffer(){
   <label>Chhoti line</label><input value="${esc(od.sub)}" oninput="od.sub=this.value;offPrev()">
   <label>Tag (peela chhota tag, khali = nahi dikhega)</label><input value="${esc(od.tag)}" oninput="od.tag=this.value;offPrev()">
   <label>Font (title ka akshar)</label>
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${OFFONTS.map(f=>`<button class="fo ${od.font===f?'on':''}" style="font-family:'${f}',Alata,sans-serif" onclick="od.font='${f}';drawOffer()">${esc(od.title.slice(0,16)||'Offer')}<br><span style="font:11px sans-serif">${f}</span></button>`).join('')}</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${OFFONTS.map(f=>`<button class="fo ${od.font===f?'on':''}" style="font-family:'${f}',Alata,sans-serif" onclick="od.font='${f}';drawOffer()">${esc(od.title.slice(0,16)||'Offer')}<br><span style="font:12px sans-serif">${f}</span></button>`).join('')}</div>
   <label>Rang</label><div class="row" style="flex-wrap:wrap">${Object.keys(THEMES).map(k=>`<button class="sw ${od.theme===k?'on':''}" style="background:linear-gradient(135deg,${THEMES[k][1]},${THEMES[k][2]})" aria-label="${k}" onclick="od.theme='${k}';drawOffer()"></button>`).join('')}</div>
   <label>Uchhalne wala (pop) asar</label><select onchange="od.pop=this.value"><option value="strong" ${od.pop==='strong'?'selected':''}>Zyada</option><option value="soft" ${od.pop==='soft'?'selected':''}>Halka</option><option value="off" ${od.pop==='off'?'selected':''}>Band</option></select>
   <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" ${od.shine?'checked':''} onchange="od.shine=this.checked"> Chamakti roshni (shine)</label>
@@ -762,7 +852,7 @@ function histCopy(id){
 
 /* ---------- Start ---------- */
 $('#shopArea').textContent=CFG.shop;
-setInterval(()=>{if($('#tabBody')&&tab==='orders')renderOrders()},30000);
+setInterval(()=>{const a=document.activeElement;if(a&&/^(SELECT|INPUT|TEXTAREA)$/.test(a.tagName))return;if($('#tabBody')&&tab==='orders')renderOrders()},30000);
 if(CFG.apiKey&&FB&&rt){token().then(start).catch(loginView)}else loginView();
 </script>
 </body>
