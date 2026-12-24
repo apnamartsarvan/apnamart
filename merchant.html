@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>ApnaMart Partner</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#06351f">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@700&family=Manrope:wght@500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#06351f;color:#17251d;font:500 14px Manrope,system-ui,sans-serif}
+main{max-width:520px;margin:0 auto;padding:12px 12px 90px}
+h1,h2{font-family:Fraunces,Georgia,serif;margin:0 0 8px;font-size:21px}h1{color:#fff;padding:calc(6px + env(safe-area-inset-top,0px)) 0 4px}
+.c{background:#fff;border-radius:16px;padding:14px;margin-bottom:10px}
+label{display:block;font-weight:700;margin:10px 0 4px}
+input{width:100%;padding:11px;border:1.5px solid #cfdad3;border-radius:10px;font:inherit}
+button{font:700 14px Manrope,system-ui,sans-serif;border:0;border-radius:12px;padding:11px 14px;background:#ffc400;color:#2b1a00;box-shadow:0 3px 0 #b26b00}
+button.g{background:#eef3f0;color:#17251d;box-shadow:none}button.on{background:#14803d;color:#fff;box-shadow:none}button.off{background:#b42318;color:#fff;box-shadow:none}
+.r{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}.f{flex:1;min-width:0}
+.im{width:54px;height:54px;border-radius:10px;background:#eef3f0;object-fit:contain}
+.m{font-size:12px;color:#5d6f64;word-break:break-all}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;justify-content:center;background:#fff;padding:10px 10px calc(10px + env(safe-area-inset-bottom,0px))}
+nav button{flex:1;max-width:160px}
+#t{position:fixed;left:16px;right:16px;bottom:90px;background:#111;color:#fff;padding:12px;border-radius:10px;display:none;text-align:center;z-index:9}
+</style></head><body><main><h1 id="h">ApnaMart Partner</h1><div id="v"></div></main><nav id="n" hidden></nav><div id="t"></div>
+<script>
+const KEY='AIzaSyDb7cnP2sPTiWxYkYg9kJh5geHIGCcsHu0',FB='https://jagdamba-store-55388-default-rtdb.asia-southeast1.firebasedatabase.app',AU='https://identitytoolkit.googleapis.com/v1/accounts';
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let tok='',exp=0,uid='',rt=localStorage.getItem('mc_rt')||'',admin=false,sid='',shop={},tab='stock',cat=null,q='';
+const toast=m=>{const t=$('#t');t.textContent=m;t.style.display='block';clearTimeout(toast.x);toast.x=setTimeout(()=>t.style.display='none',2800)};
+const fail=()=>toast('Not saved. Check internet or permission.');
+addEventListener('unhandledrejection',fail);
+const post=(u,b)=>fetch(u+'?key='+KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(r=>r.json());
+async function token(){
+ if(Date.now()<exp)return tok;
+ const d=await(await fetch('https://securetoken.googleapis.com/v1/token?key='+KEY,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(rt)})).json();
+ if(!d.id_token)throw 0;set(d.id_token,d.refresh_token,d.user_id);return tok}
+function set(t,r,u){tok=t;rt=r;uid=u;exp=Date.now()+3300000;localStorage.setItem('mc_rt',r)}
+async function db(path,method='GET',body){
+ const r=await fetch(`${FB}/${path}.json?auth=${await token()}`,{method,body:body===undefined?undefined:JSON.stringify(body)});
+ if(!r.ok)throw r.status;return r.json()}
+const tryGet=p=>db(p).catch(()=>null);
+
+function login(){$('#n').hidden=true;$('#h').textContent='ApnaMart Partner';
+ $('#v').innerHTML=`<div class="c"><h2>Shop login</h2><label>Email</label><input id="em" type="email" autocomplete="username"><label>Password</label><input id="pw" type="password" autocomplete="current-password"><label><input type="checkbox" style="width:auto" onchange="$('#pw').type=this.checked?'text':'password'"> Show password</label><div class="r"><button class="f" onclick="signIn()">Log in</button><button class="g" onclick="forgot()">Forgot password</button></div></div>`}
+async function signIn(){
+ const d=await post(AU+':signInWithPassword',{email:$('#em').value.trim().toLowerCase(),password:$('#pw').value,returnSecureToken:true});
+ if(!d.idToken){const m=d.error&&d.error.message||'UNKNOWN';return toast((/INVALID|EMAIL_NOT_FOUND|MISSING/.test(m)?'Wrong email or password':/TOO_MANY/.test(m)?'Too many tries. Wait some time':'Login failed')+' ('+m+')')}set(d.idToken,d.refreshToken,d.localId);start()}
+async function forgot(){const email=$('#em').value.trim();if(!email)return toast('Type your email first');await post(AU+':sendOobCode',{requestType:'PASSWORD_RESET',email});toast('If the email is registered, a reset link was sent')}
+function logout(){localStorage.removeItem('mc_rt');location.reload()}
+
+async function start(){
+ try{await token()}catch(e){return login()}
+ const me=await tryGet('merchants/'+uid);
+ admin=await db('merchants').then(()=>true,()=>false);
+ if(admin)return owner();
+ if(me&&me.shopId){sid=me.shopId;return open_()}
+ $('#v').innerHTML=`<div class="c"><h2>Account not approved yet</h2><p>Send this ID to ApnaMart:</p><p class="m">${esc(uid)}</p><div class="r"><button onclick="copy(uid)">Copy ID</button><button class="g" onclick="start()">Check again</button><button class="g" onclick="logout()">Log out</button></div></div><div class="c"><h2>Owner first-time setup</h2><p>Only if you logged in with the <b>owner dashboard</b> email.</p><button onclick="copy(rules())">Copy Firebase rules</button></div>`}
+function copy(t){navigator.clipboard.writeText(t).then(()=>toast('Copied'),()=>prompt('Copy this',t))}
+
+function rules(){
+ const A=`auth != null && auth.uid === '${uid}'`,M="auth != null && root.child('merchants/'+auth.uid+'/shopId').val() === $shopId && root.child('shops/'+$shopId+'/active').val() === true";
+ const pub={'.read':true},str=n=>({'.validate':`newData.isString() && newData.val().length <= ${n}`}),num={'.validate':'newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000'},bool={'.validate':'newData.isBoolean()'},no={'.validate':false};
+ const order="!data.exists() && newData.hasChildren(['id','time','name','phone','total','status','items']) && newData.child('status').val() === 'Naya' && newData.child('name').isString() && newData.child('name').val().length <= 100 && newData.child('phone').isString() && newData.child('phone').val().length <= 15 && newData.child('total').isNumber() && newData.child('total').val() > 0 && newData.child('total').val() < 1000000";
+ return JSON.stringify({rules:{'.read':A,'.write':A,products:pub,categories:pub,images:pub,settings:pub,shopList:pub,
+  orders:{$id:{'.write':order,status:pub}},
+  merchants:{$uid:{'.read':'auth != null && auth.uid === $uid'}},
+  shops:{$shopId:{active:pub,orders:{'.read':M},
+   profile:{'.read':true,'.write':M,name:str(60),phone:str(15),address:str(200),pincode:str(6),lat:num,lng:num,from:str(5),to:str(5),open:bool,$x:no},
+   stock:{'.read':true,'.write':M,$k:{'.validate':"newData.hasChildren(['name','price','qty','inStock'])",pid:str(40),name:str(120),unit:str(30),price:num,qty:num,inStock:bool,hi:num,$x:no}},
+   images:{'.read':true,'.write':M,$k:str(80000)}}}}},null,2)}
+
+async function owner(){$('#n').hidden=true;$('#h').textContent='Manage shops';
+ const list=Object.keys(await tryGet('shopList')||{});
+ const rows=await Promise.all(list.map(async id=>({id,p:await tryGet(`shops/${id}/profile`)||{},a:await tryGet(`shops/${id}/active`)})));
+ $('#v').innerHTML=rows.map(s=>`<div class="c"><b>${esc(s.p.name||s.id)}</b><div class="m">${esc(s.p.address)} ${esc(s.p.pincode)}</div><div class="r"><button class="f" onclick="sid='${esc(s.id)}';open_()">Manage</button><button class="${s.a?'on':'off'}" onclick="approve('${esc(s.id)}',${!s.a})">${s.a?'Approved':'Disabled'}</button></div></div>`).join('')+
+ `<div class="c"><h2>Add a shop</h2><label>Shop name</label><input id="sn"><label>Shopkeeper's email</label><input id="se" type="email" autocomplete="off"><label>Password for shopkeeper (8 or more characters)</label><input id="sp" type="text" autocomplete="off"><div class="r"><button class="f" onclick="addShop()">Add and approve</button></div></div>
+ <div class="c">${list.includes('shop1')?'':'<div class="r"><button onclick="first()">Make ApnaMart shop number 1</button></div>'}<div class="r"><button class="g" onclick="copy(rules())">Copy Firebase rules</button><button class="g" onclick="logout()">Log out</button></div></div>`}
+async function approve(id,a){if(!a&&!confirm('Disable this shop?'))return;await db(`shops/${id}/active`,'PUT',a);owner()}
+async function addShop(){
+ const name=$('#sn').value.trim(),email=$('#se').value.trim().toLowerCase(),password=$('#sp').value,id='s'+Date.now().toString(36);
+ if(!name||!email.includes('@')||password.length<8)return toast('Enter shop name, email and 8+ character password');
+ const body={email,password,returnSecureToken:true};
+ let d=await post(AU+':signUp',body);
+ if(d.error&&d.error.message==='EMAIL_EXISTS')d=await post(AU+':signInWithPassword',body);
+ const u=d.localId;
+ if(!u)return toast(/ADMIN_ONLY|NOT_ALLOWED/.test(d.error&&d.error.message)?'Turn on “Enable create (sign-up)” in Firebase':'Could not create login. Check email and password.');
+ if(u===uid)return toast('This is your owner email. Use another one.');
+ if(await db('merchants/'+u))return toast('This email already has a shop');
+ await db('','PATCH',{[`shops/${id}/active`]:true,[`shops/${id}/profile`]:{name,open:false},[`shopList/${id}`]:true,[`merchants/${u}`]:{shopId:id}});
+ toast('Shop and login created');owner()}
+
+async function catalogue(){if(cat)return cat;cat=[];
+ for(const p of Object.values(await db('products')||{}).filter(Boolean)){
+  cat.push({k:p.id,pid:p.id,name:p.name,unit:p.unit||'',price:+p.price,s:p.stock});
+  String(p.packs||'').split('\n').forEach((l,i)=>{const[u,r]=l.split('=').map(x=>x.trim());if(u&&+r)cat.push({k:p.id+'__'+(i+1),pid:p.id,name:p.name,unit:u,price:+r,s:p.stock})})}
+ return cat}
+const item=(c,qty,on)=>({pid:c.pid,name:String(c.name).slice(0,120),unit:String(c.unit).slice(0,30),price:c.price,qty,inStock:on});
+async function first(){
+ const stock={};(await catalogue()).forEach(c=>stock[c.k]=item(c,c.s?10:0,!!c.s));
+ await db('','PATCH',{'shops/shop1/active':true,'shops/shop1/profile':{name:'ApnaMart',address:'Najafgarh, Delhi',phone:'7678638149',from:'08:00',to:'00:00',open:true},'shops/shop1/stock':stock,'shopList/shop1':true});toast('Shop 1 is ready');owner()}
+
+async function open_(){
+ if(await db(`shops/${sid}/active`)!==true&&!admin){$('#v').innerHTML='<div class="c"><h2>Shop disabled</h2><p>Please contact ApnaMart.</p><button onclick="logout()">Log out</button></div>';return}
+ shop.profile=await db(`shops/${sid}/profile`)||{};shop.stock=await db(`shops/${sid}/stock`)||{};go(tab==='pick'?'stock':tab)}
+function go(t){tab=t;const p=shop.profile;$('#h').textContent=p.name||'My shop';$('#n').hidden=false;
+ $('#n').innerHTML=['orders','stock','shop'].map(x=>`<button class="${x===t?'':'g'}" onclick="go('${x}')">${{orders:'Orders',stock:'Stock',shop:'My shop'}[x]}</button>`).join('');
+ ({orders,stock,shop:profile})[t]()}
+
+async function orders(){
+ $('#v').innerHTML='<div class="c">Loading orders…</div>';
+ let o;try{o=Object.values(await db(`shops/${sid}/orders`)||{})}catch(e){$('#v').innerHTML='<div class="c">Could not load orders. Tap Orders to try again.</div>';return}
+ if(tab!=='orders')return;
+ $('#v').innerHTML=o.reverse().map(x=>`<div class="c"><b>#${esc(x.id)} · ₹${esc(x.total)}</b><div>${Object.values(x.items||{}).map(i=>`${esc(i.n)} × ${esc(i.q)}`).join('<br>')}</div><div class="m">${esc(x.status)}</div></div>`).join('')||'<div class="c">No orders yet. Keep your stock updated so orders can reach you.</div>'}
+
+function stock(){
+ $('#v').innerHTML=`<div class="c"><input id="q" placeholder="Search my stock" value="${esc(q)}" oninput="q=this.value;window.list()"><div class="r"><button class="f" onclick="picker()">+ Add items</button></div></div><div id="l"></div>`;list()}
+function list(){
+ const a=Object.entries(shop.stock).filter(([k,s])=>(s.name+' '+s.unit).toLowerCase().includes(q.toLowerCase()));
+ $('#l').innerHTML=a.map(([k,s])=>{const K=`'${esc(k)}'`;return `<div class="c"><div class="r" style="margin:0"><img class="im" alt="" data-s="${esc(k)}"><div class="f"><b>${esc(s.name)}</b><div class="m">${esc(s.unit)}</div></div><button class="${s.inStock?'on':'off'}" onclick="toggle(${K})">${s.inStock?'In stock':'Out'}</button></div>
+ <div class="r"><label class="f">Price ₹<input type="number" inputmode="decimal" value="${+s.price}" onchange="num(${K},'price',this.value)"></label><label class="f">Quantity<input type="number" inputmode="numeric" value="${+s.qty}" onchange="num(${K},'qty',this.value)"></label></div>
+ <div class="r"><button class="g" onclick="photo(${K})">Add photo</button><button class="g" onclick="del(${K})">Remove</button></div></div>`}).join('')||'<div class="c">No items here. Tap “Add items”.</div>';pics()}
+async function pics(){
+ for(const im of document.querySelectorAll('img[data-s]')){const k=im.dataset.s,s=shop.stock[k];
+  if(s.src===undefined){let v=s.hi?await tryGet(`shops/${sid}/images/${k}`):null;v=v||await tryGet('images/'+(s.pid||k));s.src=typeof v==='string'?v:''}
+  if(s.src)im.src=s.src}}
+async function save(k,ch){await db(`shops/${sid}/stock/${k}`,'PATCH',ch);Object.assign(shop.stock[k],ch)}
+async function num(k,f,v){v=f==='qty'?Math.floor(+v):+v;
+ if(!(v>=0&&v<=100000)||(f==='price'&&!v)){toast('Enter a valid number');return list()}
+ await save(k,f==='qty'?{qty:v,inStock:v>0}:{price:v});toast('Saved');list()}
+async function toggle(k){const s=shop.stock[k];if(!s.inStock&&!s.qty)return toast('Enter quantity first');await save(k,{inStock:!s.inStock});list()}
+async function del(k){if(!confirm('Remove this item?'))return;await db(`shops/${sid}/stock/${k}`,'DELETE');delete shop.stock[k];list()}
+function photo(k){const i=document.createElement('input');i.type='file';i.accept='image/*';
+ i.onchange=async()=>{try{const b=await createImageBitmap(i.files[0]),s=Math.min(1,400/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*s;c.height=b.height*s;
+  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(b,0,0,c.width,c.height);const d=c.toDataURL('image/jpeg',.7);
+  await db(`shops/${sid}/images/${k}`,'PUT',d);await save(k,{hi:1});shop.stock[k].src=d;list();toast('Photo saved')}catch(e){toast('Photo not saved. Try another photo.')}};i.click()}
+
+async function picker(){await catalogue();tab='pick';
+ $('#v').innerHTML=`<div class="c"><h2>Add items</h2><input placeholder="Search atta, oil, dal…" oninput="found(this.value)"><div class="r"><button class="g" onclick="go('stock')">Done</button></div></div><div id="l"></div>`;found('')}
+function found(t){$('#l').innerHTML=cat.map((c,i)=>[c,i]).filter(([c])=>!shop.stock[c.k]&&(c.name+' '+c.unit).toLowerCase().includes(t.toLowerCase())).slice(0,40).map(([c,i])=>`<div class="c"><b>${esc(c.name)}</b> <span class="m">${esc(c.unit)}</span><div class="r"><input class="f" id="p${i}" type="number" aria-label="Price" value="${c.price}"><input class="f" id="q${i}" type="number" placeholder="Quantity"><button onclick="add(${i})">Add</button></div></div>`).join('')||'<div class="c">Nothing to add.</div>'}
+async function add(i){const c=cat[i],price=+$('#p'+i).value,n=Math.floor(+$('#q'+i).value);
+ if(!(price>0&&n>0))return toast('Enter price and quantity');
+ const s=item({...c,price},n,true);await db(`shops/${sid}/stock/${c.k}`,'PUT',s);shop.stock[c.k]=s;$('#p'+i).closest('.c').remove();toast('Added')}
+
+function profile(){const p=shop.profile,f=(k,l,t='text')=>`<label>${l}</label><input id="f_${k}" type="${t}" value="${esc(p[k])}">`;
+ $('#v').innerHTML=`<div class="c"><button class="${p.open?'on':'off'}" style="width:100%" onclick="openClose()">${p.open?'Shop is OPEN. Tap to close':'Shop is CLOSED. Tap to open'}</button></div>
+ <div class="c">${f('name','Shop name')}${f('phone','Phone','tel')}${f('address','Address')}${f('pincode','Pincode','tel')}${f('from','Opens at','time')}${f('to','Closes at','time')}
+ <label>Shop location</label><div class="m" id="loc">${p.lat?`Saved: ${+p.lat}, ${+p.lng}`:'Not set. Stand at your shop and tap below.'}</div><div class="r"><button class="g" onclick="gps()">Use current location</button></div>
+ <div class="r"><button class="f" onclick="saveProfile()">Save shop details</button></div></div><div class="r"><button class="g" onclick="${admin?'owner()':'logout()'}">${admin?'Back to all shops':'Log out'}</button></div>`}
+async function openClose(){const open=!shop.profile.open;await db(`shops/${sid}/profile/open`,'PUT',open);shop.profile.open=open;go('shop')}
+function gps(){navigator.geolocation.getCurrentPosition(x=>{shop.profile.lat=+x.coords.latitude.toFixed(6);shop.profile.lng=+x.coords.longitude.toFixed(6);$('#loc').textContent='Location found. Now tap Save.'},()=>toast('Turn on location and allow permission'),{enableHighAccuracy:true,timeout:15000})}
+async function saveProfile(){const p={...shop.profile};['name','phone','address','pincode','from','to'].forEach(k=>p[k]=$('#f_'+k).value.trim());
+ if(!p.name||!/^\d{6}$/.test(p.pincode))return toast('Enter shop name and 6-digit pincode');
+ await db(`shops/${sid}/profile`,'PUT',p);shop.profile=p;toast('Saved');go('shop')}
+rt?start():login();
+</script></body></html>
