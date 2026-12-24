@@ -51,27 +51,15 @@ async function start(){
  admin=await db('merchants').then(()=>true,()=>false);
  if(admin)return owner();
  if(me&&me.shopId){sid=me.shopId;return open_()}
- $('#v').innerHTML=`<div class="c"><h2>Account not approved yet</h2><p>Send this ID to ApnaMart:</p><p class="m">${esc(uid)}</p><div class="r"><button onclick="copy(uid)">Copy ID</button><button class="g" onclick="start()">Check again</button><button class="g" onclick="logout()">Log out</button></div></div><div class="c"><h2>Owner first-time setup</h2><p>Only if you logged in with the <b>owner dashboard</b> email.</p><button onclick="copy(rules())">Copy Firebase rules</button></div>`}
+ $('#v').innerHTML=`<div class="c"><h2>Account not approved yet</h2><p>Send this ID to ApnaMart:</p><p class="m">${esc(uid)}</p><div class="r"><button onclick="copy(uid)">Copy ID</button><button class="g" onclick="start()">Check again</button><button class="g" onclick="logout()">Log out</button></div></div>`}
 function copy(t){navigator.clipboard.writeText(t).then(()=>toast('Copied'),()=>prompt('Copy this',t))}
-
-function rules(){
- const A=`auth != null && auth.uid === '${uid}'`,M="auth != null && root.child('merchants/'+auth.uid+'/shopId').val() === $shopId && root.child('shops/'+$shopId+'/active').val() === true";
- const pub={'.read':true},str=n=>({'.validate':`newData.isString() && newData.val().length <= ${n}`}),num={'.validate':'newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000'},bool={'.validate':'newData.isBoolean()'},no={'.validate':false};
- const order="!data.exists() && newData.hasChildren(['id','time','name','phone','total','status','items']) && newData.child('status').val() === 'Naya' && newData.child('name').isString() && newData.child('name').val().length <= 100 && newData.child('phone').isString() && newData.child('phone').val().length <= 15 && newData.child('total').isNumber() && newData.child('total').val() > 0 && newData.child('total').val() < 1000000";
- return JSON.stringify({rules:{'.read':A,'.write':A,products:pub,categories:pub,images:pub,settings:pub,shopList:pub,
-  orders:{$id:{'.write':order,status:pub}},
-  merchants:{$uid:{'.read':'auth != null && auth.uid === $uid'}},
-  shops:{$shopId:{active:pub,orders:{'.read':M},
-   profile:{'.read':true,'.write':M,name:str(60),phone:str(15),address:str(200),pincode:str(6),lat:num,lng:num,from:str(5),to:str(5),open:bool,$x:no},
-   stock:{'.read':true,'.write':M,$k:{'.validate':"newData.hasChildren(['name','price','qty','inStock'])",pid:str(40),name:str(120),unit:str(30),price:num,qty:num,inStock:bool,hi:num,$x:no}},
-   images:{'.read':true,'.write':M,$k:str(80000)}}}}},null,2)}
 
 async function owner(){$('#n').hidden=true;$('#h').textContent='Manage shops';
  const list=Object.keys(await tryGet('shopList')||{});
  const rows=await Promise.all(list.map(async id=>({id,p:await tryGet(`shops/${id}/profile`)||{},a:await tryGet(`shops/${id}/active`)})));
  $('#v').innerHTML=rows.map(s=>`<div class="c"><b>${esc(s.p.name||s.id)}</b><div class="m">${esc(s.p.address)} ${esc(s.p.pincode)}</div><div class="r"><button class="f" onclick="sid='${esc(s.id)}';open_()">Manage</button><button class="${s.a?'on':'off'}" onclick="approve('${esc(s.id)}',${!s.a})">${s.a?'Approved':'Disabled'}</button></div></div>`).join('')+
  `<div class="c"><h2>Add a shop</h2><label>Shop name</label><input id="sn"><label>Shopkeeper's email</label><input id="se" type="email" autocomplete="off"><label>Password for shopkeeper (8 or more characters)</label><input id="sp" type="text" autocomplete="off"><div class="r"><button class="f" onclick="addShop()">Add and approve</button></div></div>
- <div class="c">${list.includes('shop1')?'':'<div class="r"><button onclick="first()">Make ApnaMart shop number 1</button></div>'}<div class="r"><button class="g" onclick="copy(rules())">Copy Firebase rules</button><button class="g" onclick="logout()">Log out</button></div></div>`}
+ <div class="c">${list.includes('shop1')?'':'<div class="r"><button onclick="first()">Make ApnaMart shop number 1</button></div>'}<div class="r"><button class="g" onclick="logout()">Log out</button></div></div>`}
 async function approve(id,a){if(!a&&!confirm('Disable this shop?'))return;await db(`shops/${id}/active`,'PUT',a);owner()}
 async function addShop(){
  const name=$('#sn').value.trim(),email=$('#se').value.trim().toLowerCase(),password=$('#sp').value,id='s'+Date.now().toString(36);
