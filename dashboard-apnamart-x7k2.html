@@ -191,7 +191,7 @@ function cleanOrder(v,k){
     phone:String(v.phone||'').replace(/\D/g,'').slice(-10),addr:String(v.addr==null?'':v.addr).slice(0,400),loc:safeLoc(v.loc),
     total:Number(v.total)||0,when:String(v.when==null?'':v.when).slice(0,80),note:String(v.note==null?'':v.note).slice(0,300),
     pay:String(v.pay==null?'':v.pay).slice(0,20),coupon:String(v.coupon==null?'':v.coupon).slice(0,30),
-    status:ST.includes(v.status)?v.status:'Naya',
+    status:ST.includes(v.status)?v.status:'Naya',shopName:String(v.shopName||'').slice(0,80),pin:String(v.pin||'').slice(0,6),
     items:its.filter(x=>x&&typeof x==='object').map(x=>({n:String(x.n==null?'':x.n).slice(0,120),q:Number(x.q)||0,r:Number(x.r)||0,k:String(x.k||'')}))};
 }
 async function getOrders(){
@@ -303,11 +303,49 @@ function renderAdmin(){
    <button class="btn ${tab==='orders'?'':'ghost'}" onclick="tab='orders';renderAdmin()">📦 Orders</button>
    <button class="btn ${tab==='history'?'':'ghost'}" onclick="tab='history';renderAdmin()">📜 History</button>
    <button class="btn ${tab==='items'?'':'ghost'}" onclick="tab='items';renderAdmin()">🛒 Saman</button>
+   <button class="btn ${tab==='shops'?'':'ghost'}" onclick="tab='shops';renderAdmin()">🏪 Shops</button>
    <button class="btn ${tab==='settings'?'':'ghost'}" style="flex:.45" aria-label="Setting" onclick="tab='settings';renderAdmin()">⚙️</button>
    <button class="btn ghost" style="flex:.5" aria-label="Logout" onclick="logout()">⏻</button></div>
    <div id="tabBody"></div>`;
-  tab==='orders'?renderOrders():tab==='history'?renderHistory(true):tab==='items'?renderItems():renderSettings();
+  tab==='orders'?renderOrders():tab==='history'?renderHistory(true):tab==='items'?renderItems():tab==='shops'?renderShops():renderSettings();
 }
+let SH=[],BL={};
+async function renderShops(){
+  const box=$('#tabBody');box.innerHTML='<div class="card">Dukaanein aa rahi hain…</div>';
+  const ids=Object.keys(await dbGet('shopList')||{});BL=await dbGet('settings/blocked')||{};
+  SH=await Promise.all(ids.map(async id=>({id,on:await dbGet(`shops/${id}/active`),p:await dbGet(`shops/${id}/profile`)||{},st:await dbGet(`shops/${id}/stock`)||{}})));
+  if(tab!=='shops')return;
+  box.innerHTML=`<div class="card" style="padding:12px"><b>➕ Nayi dukaan</b><label>Dukaan ka naam</label><input id="sn"><label>Dukaandaar ka email</label><input id="se" type="email" autocomplete="off"><label>Password (8 ya zyada akshar)</label><input id="sp" autocomplete="off"><button class="btn" onclick="addShop()">Add aur Approve</button></div>
+  <button class="btn ghost" onclick="renderShops()">↻ Refresh</button>`+SH.map((s,i)=>`<div class="card" style="padding:12px"><b>${esc(s.p.name||s.id)}</b> <button class="btn ${s.on?'':'ghost'}" onclick="shopOn('${esc(s.id)}',${!s.on})">${s.on?'Approved (block karo)':'Blocked (approve karo)'}</button>
+  <div>${esc(s.p.phone||'')} ${esc(s.p.address||'')} · ${s.p.open?'Khuli':'Band'} · ${Object.keys(s.st).length} saman</div>
+  <input placeholder="🔍 Saman dhoondho" oninput="shopItemsList(${i},this.value)"><button class="btn ghost" onclick="shopItemsList(${i},'')">Saman dekho</button> <button class="btn ghost" onclick="testOrder(${i})">Test order</button><div id="si${i}"></div></div>`).join('');
+}
+function shopItemsList(i,q){
+  const s=SH[i],l=Object.entries(s.st).filter(([k,x])=>(x.name+' '+x.unit).toLowerCase().includes(q.toLowerCase())).sort((a,b)=>(b[0][0]==='x')-(a[0][0]==='x'));
+  $('#si'+i).innerHTML=l.slice(0,40).map(([k,x])=>{const a=`${i},'${esc(k)}'`,b=BL[s.id+'_'+k];
+    return `<div style="display:flex;gap:10px;padding:10px 0;border-bottom:1px solid #8884"><img data-k="${esc(k)}" alt="" style="width:64px;height:64px;object-fit:contain;background:#8882;border-radius:10px"><div style="flex:1;min-width:0">${k[0]==='x'?'🆕 ':''}<b>${esc(x.name)}</b> ${esc(x.unit)}
+    <div style="display:flex;gap:8px"><label style="flex:1">Rate ₹<input type="number" value="${+x.price}" onchange="shopSet(${a},'price',this.value)"></label><label style="flex:1">Qty<input type="number" value="${+x.qty}" onchange="shopSet(${a},'qty',this.value)"></label></div>
+    ${k[0]==='x'?`<button class="btn ghost" onclick="blockItem('${esc(s.id+'_'+k)}',${!b})">${b?'Unblock':'Block'}</button> `:''}<button class="btn ghost" onclick="shopDel(${a})">🗑️ Hatao</button></div></div>`}).join('')+(l.length>40?`<div>Aur ${l.length-40} saman hain, naam se dhoondho.</div>`:'');
+  $('#si'+i).querySelectorAll('img[data-k]').forEach(async im=>{const k=im.dataset.k,x=s.st[k];let v=x.hi?await dbGet(`shops/${s.id}/images/${k}`):null;v=v||await dbGet('images/'+(x.pid||k));if(typeof v==='string'&&v)im.src=v});
+}
+async function shopSet(i,k,f,v){const s=SH[i];v=f==='qty'?Math.floor(+v):+v;if(!(v>=0&&v<=100000))return toast('Sahi number likho');
+  try{await dbSet(`shops/${s.id}/stock/${k}/${f}`,v);s.st[k][f]=v;if(f==='qty'){await dbSet(`shops/${s.id}/stock/${k}/inStock`,v>0)}toast('Save ho gaya')}catch(e){toast('Save nahi hua')}}
+async function shopDel(i,k){const s=SH[i];if(!confirm('Ye saman is dukaan se hatayein?'))return;try{await dbSet(`shops/${s.id}/stock/${k}`,null);delete s.st[k];shopItemsList(i,'')}catch(e){toast('Nahi hata')}}
+async function testOrder(i){const s=SH[i],[k,x]=Object.entries(s.st)[0]||['',{name:'Test item',price:100}],id='test'+Date.now();
+  try{await dbSet(`shops/${s.id}/orders/${id}`,{id:id.slice(-6),time:new Date().toISOString(),name:'Test customer',phone:'9999999999',addr:'Test address',items:[{n:x.name,k,q:1,r:x.price}],total:x.price,status:'Naya'});toast('Test order bhej diya')}catch(e){toast('Nahi gaya')}}
+async function addShop(){
+  const name=$('#sn').value.trim(),email=$('#se').value.trim().toLowerCase(),password=$('#sp').value,id='s'+Date.now().toString(36);
+  if(!name||!email.includes('@')||password.length<8)return toast('Naam, email aur 8+ akshar ka password likho');
+  if(email===String(ownerEmail).toLowerCase())return toast('Apna owner email mat do');
+  const body={email,password,returnSecureToken:true};
+  try{let d=await jpost(AUTH+':signUp?key='+CFG.apiKey,body);
+    if(!d.idToken)d=await jpost(AUTH+':signInWithPassword?key='+CFG.apiKey,body);
+    if(!d.localId)return toast('Login nahi bana. Email aur password check karo');
+    if(await dbGet('merchants/'+d.localId))return toast('Is email ki dukaan pehle se hai');
+    await dbSet(`shops/${id}/active`,true);await dbSet(`shops/${id}/profile`,{name,open:false});await dbSet('shopList/'+id,true);await dbSet('merchants/'+d.localId,{shopId:id});
+    toast('Dukaan aur login ban gaya');renderShops()}catch(e){toast('Save nahi hua')}}
+async function shopOn(id,v){if(!v&&!confirm('Block this shop?'))return;try{await dbSet(`shops/${id}/active`,v)}catch(e){toast('Not saved')}renderShops()}
+async function blockItem(key,v){try{await dbSet('settings/blocked/'+key,v)}catch(e){toast('Not saved')}renderShops()}
 let ofilter='Sab';
 async function renderOrders(){
   let a=[],bad=false;try{a=await getOrders()}catch(e){bad=true}
@@ -329,7 +367,7 @@ async function renderOrders(){
     <div class="items">${(o.items||[]).map(x=>`<div><span>${esc(x.n)} × ${x.q}</span><b>${money(x.r*x.q)}</b></div>`).join('')}</div>
     <div class="gt"><span>Total</span><span>${money(o.total)}</span></div>
     ${o.addr?`<div class="note">📍 ${esc(o.addr)}</div>`:''}
-    <div class="meta"><span class="pill">⏰ ${esc(o.when||'-')}</span><span class="pill">💳 ${esc(o.pay||'-')}</span>${o.coupon?`<span class="pill">🏷 ${esc(o.coupon)}</span>`:''}${o.note?`<span class="pill">📝 ${esc(o.note)}</span>`:''}</div>
+    <div class="meta">${o.shopName?`<span class="pill">🏪 ${esc(o.shopName)}</span>`:''}${o.pin?`<span class="pill">📮 ${esc(o.pin)}</span>`:''}<span class="pill">⏰ ${esc(o.when||'-')}</span><span class="pill">💳 ${esc(o.pay||'-')}</span>${o.coupon?`<span class="pill">🏷 ${esc(o.coupon)}</span>`:''}${o.note?`<span class="pill">📝 ${esc(o.note)}</span>`:''}</div>
     <div class="acts">
      <a class="btn sm" style="text-decoration:none" href="tel:+${phone91(o.phone)}">📞 Call</a>
      <a class="btn sm ok" style="text-decoration:none" href="https://wa.me/${phone91(o.phone)}?text=${encodeURIComponent('Hello '+o.name+', this is '+CFG.shop+' regarding your order '+o.id+' ('+money(o.total)+').')}">WhatsApp</a>

@@ -16,13 +16,13 @@ button.g{background:#eef3f0;color:#17251d;box-shadow:none}button.on{background:#
 .im{width:54px;height:54px;border-radius:10px;background:#eef3f0;object-fit:contain}
 .m{font-size:12px;color:#5d6f64;word-break:break-all}
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;justify-content:center;background:#fff;padding:10px 10px calc(10px + env(safe-area-inset-bottom,0px))}
-nav button{flex:1;max-width:160px}
+nav button{flex:1;max-width:160px;padding:11px 2px;font-size:12px}select,textarea{width:100%;padding:11px;border:1.5px solid #cfdad3;border-radius:10px;font:inherit}
 #t{position:fixed;left:16px;right:16px;bottom:90px;background:#111;color:#fff;padding:12px;border-radius:10px;display:none;text-align:center;z-index:9}
-</style></head><body><main><h1 id="h">ApnaMart Partner</h1><div id="v"></div></main><nav id="n" hidden></nav><div id="t"></div>
+</style></head><body><main><div style="color:#ffc400;font-size:12px;padding-top:env(safe-area-inset-top,0px)">Version 6</div><h1 id="h">ApnaMart Partner</h1><div id="v"></div></main><nav id="n" hidden></nav><div id="t"></div>
 <script>
 const KEY='AIzaSyDb7cnP2sPTiWxYkYg9kJh5geHIGCcsHu0',FB='https://jagdamba-store-55388-default-rtdb.asia-southeast1.firebasedatabase.app',AU='https://identitytoolkit.googleapis.com/v1/accounts';
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-let tok='',exp=0,uid='',rt=localStorage.getItem('mc_rt')||'',admin=false,sid='',shop={},tab='stock',cat=null,q='';
+let tok='',exp=0,uid='',rt=localStorage.getItem('mc_rt')||'',admin=false,sid='',shop={},tab='home',cat=null,q='';
 const toast=m=>{const t=$('#t');t.textContent=m;t.style.display='block';clearTimeout(toast.x);toast.x=setTimeout(()=>t.style.display='none',2800)};
 const fail=()=>toast('Not saved. Check internet or permission.');
 addEventListener('unhandledrejection',fail);
@@ -49,61 +49,66 @@ async function start(){
  try{await token()}catch(e){return login()}
  const me=await tryGet('merchants/'+uid);
  admin=await db('merchants').then(()=>true,()=>false);
- if(admin)return owner();
+ if(admin){$('#v').innerHTML='<div class="c"><h2>Shopkeeper app</h2><p>This is the owner login. Manage shops from the owner dashboard.</p><button onclick="logout()">Log out</button></div>';return}
  if(me&&me.shopId){sid=me.shopId;return open_()}
  $('#v').innerHTML=`<div class="c"><h2>Account not approved yet</h2><p>Send this ID to ApnaMart:</p><p class="m">${esc(uid)}</p><div class="r"><button onclick="copy(uid)">Copy ID</button><button class="g" onclick="start()">Check again</button><button class="g" onclick="logout()">Log out</button></div></div>`}
 function copy(t){navigator.clipboard.writeText(t).then(()=>toast('Copied'),()=>prompt('Copy this',t))}
 
-async function owner(){$('#n').hidden=true;$('#h').textContent='Manage shops';
- const list=Object.keys(await tryGet('shopList')||{});
- const rows=await Promise.all(list.map(async id=>({id,p:await tryGet(`shops/${id}/profile`)||{},a:await tryGet(`shops/${id}/active`)})));
- $('#v').innerHTML=rows.map(s=>`<div class="c"><b>${esc(s.p.name||s.id)}</b><div class="m">${esc(s.p.address)} ${esc(s.p.pincode)}</div><div class="r"><button class="f" onclick="sid='${esc(s.id)}';open_()">Manage</button><button class="${s.a?'on':'off'}" onclick="approve('${esc(s.id)}',${!s.a})">${s.a?'Approved':'Disabled'}</button></div></div>`).join('')+
- `<div class="c"><h2>Add a shop</h2><label>Shop name</label><input id="sn"><label>Shopkeeper's email</label><input id="se" type="email" autocomplete="off"><label>Password for shopkeeper (8 or more characters)</label><input id="sp" type="text" autocomplete="off"><div class="r"><button class="f" onclick="addShop()">Add and approve</button></div></div>
- <div class="c">${list.includes('shop1')?'':'<div class="r"><button onclick="first()">Make ApnaMart shop number 1</button></div>'}<div class="r"><button class="g" onclick="logout()">Log out</button></div></div>`}
-async function approve(id,a){if(!a&&!confirm('Disable this shop?'))return;await db(`shops/${id}/active`,'PUT',a);owner()}
-async function addShop(){
- const name=$('#sn').value.trim(),email=$('#se').value.trim().toLowerCase(),password=$('#sp').value,id='s'+Date.now().toString(36);
- if(!name||!email.includes('@')||password.length<8)return toast('Enter shop name, email and 8+ character password');
- const body={email,password,returnSecureToken:true};
- let d=await post(AU+':signUp',body);
- if(d.error&&d.error.message==='EMAIL_EXISTS')d=await post(AU+':signInWithPassword',body);
- const u=d.localId;
- if(!u)return toast(/ADMIN_ONLY|NOT_ALLOWED/.test(d.error&&d.error.message)?'Turn on “Enable create (sign-up)” in Firebase':'Could not create login. Check email and password.');
- if(u===uid)return toast('This is your owner email. Use another one.');
- if(await db('merchants/'+u))return toast('This email already has a shop');
- await db('','PATCH',{[`shops/${id}/active`]:true,[`shops/${id}/profile`]:{name,open:false},[`shopList/${id}`]:true,[`merchants/${u}`]:{shopId:id}});
- toast('Shop and login created');owner()}
-
 async function catalogue(){if(cat)return cat;cat=[];
  for(const p of Object.values(await db('products')||{}).filter(Boolean)){
-  cat.push({k:p.id,pid:p.id,name:p.name,unit:p.unit||'',price:+p.price,s:p.stock});
-  String(p.packs||'').split('\n').forEach((l,i)=>{const[u,r]=l.split('=').map(x=>x.trim());if(u&&+r)cat.push({k:p.id+'__'+(i+1),pid:p.id,name:p.name,unit:u,price:+r,s:p.stock})})}
+  cat.push({k:p.id,pid:p.id,cat:p.cat||'',mrp:+p.mrp||0,name:p.name,unit:p.unit||'',price:+p.price,s:p.stock});
+  String(p.packs||'').split('\n').forEach((l,i)=>{const[u,r]=l.split('=').map(x=>x.trim());if(u&&+r)cat.push({k:p.id+'__'+(i+1),pid:p.id,cat:p.cat||'',mrp:0,name:p.name,unit:u,price:+r,s:p.stock})})}
  return cat}
-const item=(c,qty,on)=>({pid:c.pid,name:String(c.name).slice(0,120),unit:String(c.unit).slice(0,30),price:c.price,qty,inStock:on});
-async function first(){
- const stock={};(await catalogue()).forEach(c=>stock[c.k]=item(c,c.s?10:0,!!c.s));
- await db('','PATCH',{'shops/shop1/active':true,'shops/shop1/profile':{name:'ApnaMart',address:'Najafgarh, Delhi',phone:'7678638149',from:'08:00',to:'00:00',open:true},'shops/shop1/stock':stock,'shopList/shop1':true});toast('Shop 1 is ready');owner()}
-
+const item=(c,qty,on)=>({pid:c.pid,name:String(c.name).slice(0,120),unit:String(c.unit).slice(0,30),price:c.price,qty,inStock:on,cat:c.cat,mrp:c.mrp});
 async function open_(){
- if(await db(`shops/${sid}/active`)!==true&&!admin){$('#v').innerHTML='<div class="c"><h2>Shop disabled</h2><p>Please contact ApnaMart.</p><button onclick="logout()">Log out</button></div>';return}
+ if(await db(`shops/${sid}/active`)!==true){$('#v').innerHTML='<div class="c"><h2>Shop disabled</h2><p>Please contact ApnaMart.</p><button onclick="logout()">Log out</button></div>';return}
  shop.profile=await db(`shops/${sid}/profile`)||{};shop.stock=await db(`shops/${sid}/stock`)||{};go(tab==='pick'?'stock':tab)}
 function go(t){tab=t;const p=shop.profile;$('#h').textContent=p.name||'My shop';$('#n').hidden=false;
- $('#n').innerHTML=['orders','stock','shop'].map(x=>`<button class="${x===t?'':'g'}" onclick="go('${x}')">${{orders:'Orders',stock:'Stock',shop:'My shop'}[x]}</button>`).join('');
- ({orders,stock,shop:profile})[t]()}
+ $('#n').innerHTML=['home','orders','hist','stock','shop'].map(x=>`<button class="${x===t?'':'g'}" onclick="go('${x}')">${{home:'Home',orders:'Orders',hist:'History',stock:'Items',shop:'Shop'}[x]}</button>`).join('');
+ ({home,orders,hist,stock,shop:profile})[t]()}
 
-async function orders(){
- $('#v').innerHTML='<div class="c">Loading orders…</div>';
- let o;try{o=Object.values(await db(`shops/${sid}/orders`)||{})}catch(e){$('#v').innerHTML='<div class="c">Could not load orders. Tap Orders to try again.</div>';return}
- if(tab!=='orders')return;
- $('#v').innerHTML=o.reverse().map(x=>`<div class="c"><b>#${esc(x.id)} · ₹${esc(x.total)}</b><div>${Object.values(x.items||{}).map(i=>`${esc(i.n)} × ${esc(i.q)}`).join('<br>')}</div><div class="m">${esc(x.status)}</div></div>`).join('')||'<div class="c">No orders yet. Keep your stock updated so orders can reach you.</div>'}
+let only='',ords=[],view='new',days=1,seen=null,seenShop='',ac=null;
+addEventListener('pointerdown',()=>{ac=ac||new AudioContext();ac.resume()});
+function beep(){navigator.vibrate&&navigator.vibrate([300,150,300]);if(!ac)return;[0,.35,.7].forEach(d=>{const o=ac.createOscillator();o.frequency.value=880;o.connect(ac.destination);o.start(ac.currentTime+d);o.stop(ac.currentTime+d+.22)})}
+async function load(){const id=sid,o=await db(`shops/${id}/orders`)||{};if(id!==sid)return;
+ ords=Object.entries(o).map(([k,v])=>({...v,k})).sort((x,y)=>String(y.time).localeCompare(String(x.time)));
+ const n=ords.filter(x=>x.status==='Naya').map(x=>x.k);
+ if(seenShop!==id){seen=null;seenShop=id}
+ if(n.some(k=>!seen||!seen.has(k))){beep();toast('New order received')}
+ seen=new Set(n)}
+setInterval(async()=>{if(!sid||$('#n').hidden||document.hidden||!['home','orders'].includes(tab))return;try{await load()}catch(e){return}tab==='home'?drawHome():tab==='orders'&&draw()},20000);
+const rs=n=>'₹'+Math.round(n).toLocaleString('en-IN'),sum=a=>a.reduce((t,x)=>t+(+x.total||0),0),box=(v,l)=>`<div class="c f" style="margin:0;min-width:45%"><h2>${v}</h2><div class="m">${l}</div></div>`;
+async function home(){$('#v').innerHTML='<div class="c">Loading…</div>';try{await load()}catch(e){$('#v').innerHTML='<div class="c">Could not load. Tap Home again.</div>';return}if(tab==='home')drawHome()}
+function drawHome(){
+ const now=new Date(),done=ords.filter(x=>x.status==='Delivered'),today=done.filter(x=>new Date(x.time).toDateString()===now.toDateString()),month=done.filter(x=>{const d=new Date(x.time);return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear()});
+ const st=Object.values(shop.stock),phones={};done.forEach(x=>phones[x.phone]=(phones[x.phone]||0)+1);const m=sum(month);
+ $('#v').innerHTML=`<div class="r" style="margin:0 0 10px">${box(ords.filter(x=>x.status==='Naya').length,'New orders')}${box(ords.filter(x=>['Accepted','Out'].includes(x.status)).length,'To deliver')}${box(rs(sum(today)),'Today’s sales ('+today.length+' delivered)')}${box(rs(m),'This month’s sales')}${box(rs(m*.05),'ApnaMart commission 5%')}${box(rs(m*.95),'You keep this month')}${box(done.length,'All delivered orders')}${box(Object.values(phones).filter(n=>n>1).length+' / '+Object.keys(phones).length,'Repeat / all customers')}${box(st.filter(x=>x.inStock&&x.qty<=5).length,'Low stock (5 or less)')}${box(st.filter(x=>!x.inStock).length,'Out of stock')}</div>
+ <div class="c"><button onclick="go('orders')">See orders</button> <button class="g" onclick="beep()">Test alert sound</button></div>`}
+async function orders(){$('#v').innerHTML='<div class="c">Loading orders…</div>';try{await load()}catch(e){$('#v').innerHTML='<div class="c">Could not load orders. Tap Orders again.</div>';return}if(tab==='orders')draw()}
+function draw(){
+ const G={new:['Naya'],accepted:['Accepted'],out:['Out']},today=ords.filter(x=>new Date(x.time).toDateString()===new Date().toDateString());
+ const btn=(x,v,l,c='')=>`<button class="${c}" onclick="setStatus('${esc(x.k)}','${v}')">${l}</button>`,ph=x=>String(x.phone).replace(/\D/g,'').slice(-10);
+ $('#v').innerHTML=`<div class="r" style="margin:0 0 10px">${box(ords.filter(x=>x.status==='Naya').length,'New orders')}${box(today.length,'Orders today')}${box(rs(sum(today.filter(x=>x.status==='Delivered'))),'Sales today')}</div><div class="r" style="margin:0 0 10px">${Object.keys(G).map(g=>`<button class="f ${g===view?'':'g'}" onclick="view='${g}';draw()">${{new:'New',accepted:'Accepted',out:'Out for delivery'}[g]} (${ords.filter(x=>G[g].includes(x.status)).length})</button>`).join('')}</div>`+
+ (ords.filter(x=>G[view].includes(x.status)).map(x=>card(x,`${x.status==='Naya'?btn(x,'Accepted','Accept','on')+btn(x,'Rejected','Reject','off'):x.status==='Accepted'?btn(x,'Out','Out for delivery'):btn(x,'Delivered','Delivered','on')}<a href="tel:${ph(x)}">Call</a><a href="https://wa.me/91${ph(x)}">WhatsApp</a>`)).join('')||'<div class="c">No orders here.</div>')}
+function card(x,actions=''){return `<div class="c"><b>${esc(x.name)} · ₹${esc(x.total)}</b><div class="m">#${esc(x.id)} · ${new Date(x.time).toLocaleString('en-IN')} · ${esc(x.status==='Naya'?'New':x.status)}</div><p>${Object.values(x.items||{}).map(i=>`${esc(i.n)} × ${esc(i.q)}`).join('<br>')}</p><div>${esc(x.addr)}</div><div class="r">${actions}</div></div>`}
+async function hist(){$('#v').innerHTML='<div class="c">Loading…</div>';try{await load()}catch(e){$('#v').innerHTML='<div class="c">Could not load. Tap History again.</div>';return}if(tab==='hist')drawHist()}
+function drawHist(){
+ const from=days?new Date().setHours(0,0,0,0)-(days-1)*864e5:0,l=ords.filter(x=>['Delivered','Rejected'].includes(x.status)&&new Date(x.time)>=from),done=l.filter(x=>x.status==='Delivered'),sold={};
+ done.forEach(x=>Object.values(x.items||{}).forEach(i=>{const t=sold[i.n]=sold[i.n]||[0,0];t[0]+=+i.q;t[1]+=(+i.r||0)}));
+ $('#v').innerHTML=`<div class="r" style="margin:0 0 10px">${[[1,'Today'],[7,'7 days'],[30,'30 days'],[0,'All']].map(([d,n])=>`<button class="f ${d===days?'':'g'}" onclick="days=${d};drawHist()">${n}</button>`).join('')}</div><div class="r" style="margin:0 0 10px">${box(done.length,'Delivered')}${box(rs(sum(done)),'Sales')}</div>
+ <div class="c"><h2>Items sold</h2>${Object.entries(sold).sort((a,b)=>b[1][0]-a[1][0]).map(([n,[q,r]])=>`<div class="r"><span class="f">${esc(n)}</span><b>${q} · ${rs(r)}</b></div>`).join('')||'Nothing sold yet.'}</div>`+l.map(x=>card(x)).join('')}
+
+async function setStatus(k,v){if(v==='Rejected'&&!confirm('Reject this order?'))return;await db(`shops/${sid}/orders/${k}/status`,'PUT',v);
+ if(v==='Accepted')for(const i of Object.values((ords.find(x=>x.k===k)||{}).items||{})){const key=String(i.k||'').replace(`m_${sid}_`,'').replace('#','__'),s=shop.stock[key];if(s){const n=Math.max(0,s.qty-i.q);await save(key,{qty:n,inStock:n>0})}}await orders()}
 
 function stock(){
- $('#v').innerHTML=`<div class="c"><input id="q" placeholder="Search my stock" value="${esc(q)}" oninput="q=this.value;window.list()"><div class="r"><button class="f" onclick="picker()">+ Add items</button></div></div><div id="l"></div>`;list()}
+ const cats=[...new Set(Object.values(shop.stock).map(x=>x.cat).filter(Boolean))];
+ $('#v').innerHTML=`<div class="c"><input id="q" placeholder="Search my items" value="${esc(q)}" oninput="q=this.value;window.list()"><div class="r"><select onchange="only=this.value;window.list()"><option value="">All items</option><option value="!out">Out of stock</option><option value="!photo">Added without own photo</option>${cats.map(c=>`<option ${c===only?'selected':''}>${esc(c)}</option>`).join('')}</select></div><div class="r"><button class="f" onclick="picker()">+ From catalogue</button><button class="f" onclick="form()">+ New product</button></div></div><div id="l"></div>`;only='';list()}
 function list(){
- const a=Object.entries(shop.stock).filter(([k,s])=>(s.name+' '+s.unit).toLowerCase().includes(q.toLowerCase()));
- $('#l').innerHTML=a.map(([k,s])=>{const K=`'${esc(k)}'`;return `<div class="c"><div class="r" style="margin:0"><img class="im" alt="" data-s="${esc(k)}"><div class="f"><b>${esc(s.name)}</b><div class="m">${esc(s.unit)}</div></div><button class="${s.inStock?'on':'off'}" onclick="toggle(${K})">${s.inStock?'In stock':'Out'}</button></div>
- <div class="r"><label class="f">Price ₹<input type="number" inputmode="decimal" value="${+s.price}" onchange="num(${K},'price',this.value)"></label><label class="f">Quantity<input type="number" inputmode="numeric" value="${+s.qty}" onchange="num(${K},'qty',this.value)"></label></div>
- <div class="r"><button class="g" onclick="photo(${K})">Add photo</button><button class="g" onclick="del(${K})">Remove</button></div></div>`}).join('')||'<div class="c">No items here. Tap “Add items”.</div>';pics()}
+ const a=Object.entries(shop.stock).filter(([k,s])=>(s.name+' '+s.unit).toLowerCase().includes(q.toLowerCase())&&(!only||(only==='!out'?!s.inStock:only==='!photo'?!s.hi:s.cat===only)));
+ $('#l').innerHTML=a.map(([k,s])=>{const K=`'${esc(k)}'`,off=s.mrp>s.price?Math.round((1-s.price/s.mrp)*100):0;return `<div class="c"><div class="r" style="margin:0"><img class="im" alt="" data-s="${esc(k)}"><div class="f"><b>${esc(s.name)}</b><div class="m">${esc(s.unit)} ${esc(s.cat)}${off?` · MRP ₹${+s.mrp} · ${off}% off`:''}</div><div class="m">${esc(s.desc)}</div></div><button class="${s.inStock?'on':'off'}" onclick="toggle(${K})">${s.inStock?'In stock':'Out'}</button></div>
+ <div class="r"><label class="f">Price ₹<input type="number" value="${+s.price}" onchange="num(${K},'price',this.value)"></label><label class="f">Quantity<input type="number" value="${+s.qty}" onchange="num(${K},'qty',this.value)"></label></div>
+ <div class="r"><button class="g" onclick="form(${K})">Edit</button><button class="g" onclick="photo(${K})">Photo</button><button class="g" onclick="del(${K})">Remove</button></div></div>`}).join('')||'<div class="c">No items here.</div>';pics()}
 async function pics(){
  for(const im of document.querySelectorAll('img[data-s]')){const k=im.dataset.s,s=shop.stock[k];
   if(s.src===undefined){let v=s.hi?await tryGet(`shops/${sid}/images/${k}`):null;v=v||await tryGet('images/'+(s.pid||k));s.src=typeof v==='string'?v:''}
@@ -120,17 +125,29 @@ function photo(k){const i=document.createElement('input');i.type='file';i.accept
   await db(`shops/${sid}/images/${k}`,'PUT',d);await save(k,{hi:1});shop.stock[k].src=d;list();toast('Photo saved')}catch(e){toast('Photo not saved. Try another photo.')}};i.click()}
 
 async function picker(){await catalogue();tab='pick';
- $('#v').innerHTML=`<div class="c"><h2>Add items</h2><input placeholder="Search atta, oil, dal…" oninput="found(this.value)"><div class="r"><button class="g" onclick="go('stock')">Done</button></div></div><div id="l"></div>`;found('')}
+ $('#v').innerHTML=`<div class="c"><h2>Add items</h2><input placeholder="Search atta, oil, dal…" oninput="found(this.value)"><div class="r"><button onclick="form()">+ New product</button><button class="g" onclick="go('stock')">Done</button></div></div><div id="l"></div>`;found('')}
 function found(t){$('#l').innerHTML=cat.map((c,i)=>[c,i]).filter(([c])=>!shop.stock[c.k]&&(c.name+' '+c.unit).toLowerCase().includes(t.toLowerCase())).slice(0,40).map(([c,i])=>`<div class="c"><b>${esc(c.name)}</b> <span class="m">${esc(c.unit)}</span><div class="r"><input class="f" id="p${i}" type="number" aria-label="Price" value="${c.price}"><input class="f" id="q${i}" type="number" placeholder="Quantity"><button onclick="add(${i})">Add</button></div></div>`).join('')||'<div class="c">Nothing to add.</div>'}
+async function form(k){
+ await catalogue();tab='pick';const s=shop.stock[k]||{},own=!k||k[0]==='x',f=(id,l,v,t='text',x='')=>`<label>${l}</label><input id="${id}" type="${t}" value="${esc(v)}" ${x}>`;
+ $('#v').innerHTML=`<div class="c"><h2>${k?'Edit item':'New product'}</h2>${f('nn','Product name',s.name,'text',own?'':'disabled')}${f('nu','Pack size (1 kg, 500 ml)',s.unit,'text',own?'':'disabled')}${f('nc','Category',s.cat,'text','list="cl"')}<datalist id="cl">${[...new Set(cat.map(c=>c.cat))].map(c=>`<option>${esc(c)}</option>`).join('')}</datalist>${f('nt','Tag line',s.desc)}${f('np','Selling price ₹',s.price,'number')}${f('nm','MRP ₹ (for discount)',s.mrp||'','number')}${f('nq','Quantity',s.qty,'number')}${f('ni','Minimum order quantity',s.min||1,'number')}<div class="r"><button class="f" onclick="saveItem('${esc(k||'')}')">Save</button><button class="g" onclick="go('stock')">Cancel</button></div></div>`}
+async function saveItem(k){
+ const v=id=>$('#'+id).value.trim(),price=+v('np'),qty=Math.floor(+v('nq'));
+ if(!v('nn')||!(price>0&&price<=100000&&qty>=0&&qty<=100000))return toast('Enter name, price and quantity');
+ const isNew=!k;k=k||'x'+Date.now().toString(36);
+ const s={pid:k,...shop.stock[k],name:v('nn').slice(0,120),unit:v('nu').slice(0,30),cat:v('nc').slice(0,40),desc:v('nt').slice(0,120),price,mrp:+v('nm')||0,qty,min:Math.max(1,Math.floor(+v('ni'))||1),inStock:qty>0};
+ const {src,...d}=s;await db(`shops/${sid}/stock/${k}`,'PUT',d);shop.stock[k]=s;if(isNew)q=s.name;toast(isNew?'Product added. You can add a photo now.':'Saved');go('stock')}
 async function add(i){const c=cat[i],price=+$('#p'+i).value,n=Math.floor(+$('#q'+i).value);
  if(!(price>0&&n>0))return toast('Enter price and quantity');
  const s=item({...c,price},n,true);await db(`shops/${sid}/stock/${c.k}`,'PUT',s);shop.stock[c.k]=s;$('#p'+i).closest('.c').remove();toast('Added')}
 
 function profile(){const p=shop.profile,f=(k,l,t='text')=>`<label>${l}</label><input id="f_${k}" type="${t}" value="${esc(p[k])}">`;
- $('#v').innerHTML=`<div class="c"><button class="${p.open?'on':'off'}" style="width:100%" onclick="openClose()">${p.open?'Shop is OPEN. Tap to close':'Shop is CLOSED. Tap to open'}</button></div>
+ setTimeout(me);$('#v').innerHTML=`<div class="c"><h2>My profile</h2><div id="me" class="m">Loading…</div><div class="r"><button class="g" onclick="resetPw()">Change password</button></div></div><div class="c"><button class="${p.open?'on':'off'}" style="width:100%" onclick="openClose()">${p.open?'Shop is OPEN. Tap to close':'Shop is CLOSED. Tap to open'}</button></div>
  <div class="c">${f('name','Shop name')}${f('phone','Phone','tel')}${f('address','Address')}${f('pincode','Pincode','tel')}${f('from','Opens at','time')}${f('to','Closes at','time')}
  <label>Shop location</label><div class="m" id="loc">${p.lat?`Saved: ${+p.lat}, ${+p.lng}`:'Not set. Stand at your shop and tap below.'}</div><div class="r"><button class="g" onclick="gps()">Use current location</button></div>
- <div class="r"><button class="f" onclick="saveProfile()">Save shop details</button></div></div><div class="r"><button class="g" onclick="${admin?'owner()':'logout()'}">${admin?'Back to all shops':'Log out'}</button></div>`}
+ <div class="r"><button class="f" onclick="saveProfile()">Save shop details</button></div></div><div class="r"><button class="g" onclick="logout()">Log out</button></div>`}
+let email='';
+async function me(){try{const d=await post(AU+':lookup',{idToken:await token()});email=d.users[0].email}catch(e){}const el=$('#me');if(el)el.innerHTML=`Login email: ${esc(email)}<br>Shop ID: ${esc(sid)}`}
+async function resetPw(){if(!email)return toast('Try again in a moment');await post(AU+':sendOobCode',{requestType:'PASSWORD_RESET',email});toast('Password reset link sent to your email')}
 async function openClose(){const open=!shop.profile.open;await db(`shops/${sid}/profile/open`,'PUT',open);shop.profile.open=open;go('shop')}
 function gps(){navigator.geolocation.getCurrentPosition(x=>{shop.profile.lat=+x.coords.latitude.toFixed(6);shop.profile.lng=+x.coords.longitude.toFixed(6);$('#loc').textContent='Location found. Now tap Save.'},()=>toast('Turn on location and allow permission'),{enableHighAccuracy:true,timeout:15000})}
 async function saveProfile(){const p={...shop.profile};['name','phone','address','pincode','from','to'].forEach(k=>p[k]=$('#f_'+k).value.trim());
