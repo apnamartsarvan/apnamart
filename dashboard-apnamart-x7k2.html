@@ -346,11 +346,43 @@ async function addShop(){
     toast('Dukaan aur login ban gaya');renderShops()}catch(e){toast('Save nahi hua')}}
 async function shopOn(id,v){if(!v&&!confirm('Block this shop?'))return;try{await dbSet(`shops/${id}/active`,v)}catch(e){toast('Not saved')}renderShops()}
 async function blockItem(key,v){try{await dbSet('settings/blocked/'+key,v)}catch(e){toast('Not saved')}renderShops()}
+let alSeen=null,alNew=new Set(),alCtx=null,alTune=null,alPlaying=false;
+addEventListener('pointerdown',async()=>{if(alCtx){alCtx.resume();return}alCtx=new AudioContext();try{const r=await fetch('alarm.mp3',{cache:'no-cache'});if(r.ok)alTune=await alCtx.decodeAudioData(await r.arrayBuffer())}catch(e){}});
+function alRing(){
+  navigator.vibrate&&navigator.vibrate([500,200,500]);if(!alCtx||alPlaying)return;alPlaying=true;
+  const play=(node,at,len)=>{node.connect(alCtx.destination);node.start(at);if(len)node.stop(at+len)};
+  if(alTune){const n=alCtx.createBufferSource();n.buffer=alTune;n.onended=()=>alPlaying=false;play(n,0)}
+  else{[0,.3,.6].forEach(d=>{const o=alCtx.createOscillator();o.type='square';o.frequency.value=900;play(o,alCtx.currentTime+d,.22)});setTimeout(()=>alPlaying=false,1000)}
+}
+function alButton(on){
+  let b=document.getElementById('alStop');
+  if(!b){b=document.createElement('button');b.id='alStop';b.className='btn';b.style.cssText='position:fixed;left:12px;right:12px;bottom:14px;z-index:99';b.onclick=()=>{alNew.clear();alButton(false)};document.body.appendChild(b)}
+  b.textContent='🔔 Naya order! Alarm band karo';b.style.display=on?'':'none';
+}
+setInterval(async()=>{
+  if(!document.getElementById('tabBody'))return;
+  let a;try{a=await getOrders()}catch(e){return}
+  const n=a.filter(o=>o.status==='Naya').map(o=>o._id);
+  let fresh=false;
+  if(alSeen)n.forEach(id=>{if(!alSeen.has(id)){alNew.add(id);fresh=true}});
+  alSeen=new Set(a.map(o=>o._id));
+  alNew.forEach(id=>{if(!n.includes(id))alNew.delete(id)});
+  alButton(alNew.size>0);if(alNew.size)alRing();
+  if(fresh&&tab==='orders')renderOrders();
+},8000);
 let ofilter='Sab';
+const SHP={};
+function missPill(o){
+  if(o.shopName)return '';
+  return [...new Set(o.items.filter(x=>x.k.startsWith('m_')).map(x=>x.k.split('_')[1]))].map(id=>{const p=SHP[id]||{},w=[];
+    if(!p.open)w.push('dukaan band');if(!p.pincode)w.push('dukaan ka pincode khaali');else if(o.pin&&String(p.pincode)!==o.pin)w.push('pincode alag');
+    return `<span class="pill">⚠️ ${esc(p.name||id)} ka saman, order dukaan ko nahi gaya${w.length?' (abhi: '+w.join(', ')+')':''}</span>`}).join('');
+}
 async function renderOrders(){
   let a=[],bad=false;try{a=await getOrders()}catch(e){bad=true}
   a.sort((x,y)=>String(y.time).localeCompare(String(x.time)));
-  const el=$('#tabBody');if(!el)return;
+  for(const id of new Set(a.filter(o=>!o.shopName).flatMap(o=>o.items.filter(x=>x.k.startsWith('m_')).map(x=>x.k.split('_')[1])))){try{SHP[id]=await dbGet(`shops/${id}/profile`)||{}}catch(e){}}
+  const el=$('#tabBody');if(!el||tab!=='orders')return;
   const td=new Date().toDateString(),today=a.filter(o=>new Date(o.time).toDateString()===td);
   const cnt=st=>a.filter(o=>o.status===st).length;
   const sum=today.filter(o=>o.status!=='Cancel').reduce((t,o)=>t+(+o.total||0),0);
@@ -359,7 +391,7 @@ async function renderOrders(){
     <div class="stat hot"><b>${cnt('Naya')}</b><span>Naye order</span></div>
     <div class="stat"><b>${today.length}</b><span>Aaj ke order</span></div>
     <div class="stat"><b>${money(sum)}</b><span>Aaj ki bikri</span></div></div>
-   <div class="chips">${['Sab','Naya','Confirm','Delivered','Cancel'].map(st=>`<button class="chip ${ofilter===st?'on':''}" onclick="ofilter='${st}';renderOrders()">${st}${st==='Sab'?' '+a.length:' '+cnt(st)}</button>`).join('')}<button class="chip" onclick="renderOrders()">🔄 Refresh</button></div>`+
+   <div class="chips">${['Sab','Naya','Confirm','Out','Delivered','Cancel'].map(st=>`<button class="chip ${ofilter===st?'on':''}" onclick="ofilter='${st}';renderOrders()">${st}${st==='Sab'?' '+a.length:' '+cnt(st)}</button>`).join('')}<button class="chip" onclick="renderOrders()">🔄 Refresh</button></div>`+
   (list.length?list.map(o=>`
    <div class="card oc s-${o.status}"><div class="top"><div><div class="nm">${esc(o.name)}</div>
      <div class="note" style="margin:2px 0 0">#${esc(o.id)} · ${new Date(o.time).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}</div></div>
@@ -367,14 +399,35 @@ async function renderOrders(){
     <div class="items">${(o.items||[]).map(x=>`<div><span>${esc(x.n)} × ${x.q}</span><b>${money(x.r*x.q)}</b></div>`).join('')}</div>
     <div class="gt"><span>Total</span><span>${money(o.total)}</span></div>
     ${o.addr?`<div class="note">📍 ${esc(o.addr)}</div>`:''}
-    <div class="meta">${o.shopName?`<span class="pill">🏪 ${esc(o.shopName)}</span>`:''}${o.pin?`<span class="pill">📮 ${esc(o.pin)}</span>`:''}<span class="pill">⏰ ${esc(o.when||'-')}</span><span class="pill">💳 ${esc(o.pay||'-')}</span>${o.coupon?`<span class="pill">🏷 ${esc(o.coupon)}</span>`:''}${o.note?`<span class="pill">📝 ${esc(o.note)}</span>`:''}</div>
+    <div class="meta">${missPill(o)}${o.shopName?`<span class="pill">🏪 ${esc(o.shopName)}</span>`:''}${o.pin?`<span class="pill">📮 ${esc(o.pin)}</span>`:''}<span class="pill">⏰ ${esc(o.when||'-')}</span><span class="pill">💳 ${esc(o.pay||'-')}</span>${o.coupon?`<span class="pill">🏷 ${esc(o.coupon)}</span>`:''}${o.note?`<span class="pill">📝 ${esc(o.note)}</span>`:''}</div>
     <div class="acts">
      <a class="btn sm" style="text-decoration:none" href="tel:+${phone91(o.phone)}">📞 Call</a>
      <a class="btn sm ok" style="text-decoration:none" href="https://wa.me/${phone91(o.phone)}?text=${encodeURIComponent('Hello '+o.name+', this is '+CFG.shop+' regarding your order '+o.id+' ('+money(o.total)+').')}">WhatsApp</a>
      ${o.loc?`<a class="btn sm ghost" style="text-decoration:none" href="${esc(o.loc)}" target="_blank">🗺 Map</a>`:''}
-     <select onchange="setStatus('${o._id}',this.value).then(renderOrders)">${['Naya','Confirm','Delivered','Cancel'].map(st=>`<option ${st===o.status?'selected':''}>${st}</option>`).join('')}</select>
+     <button class="btn sm" onclick="sendRider('${o._id}')">🛵 Rider ko bhejo</button><button class="btn sm ghost" onclick="setRider()">Rider badlo</button>
+     <select onchange="setStatus('${o._id}',this.value).then(renderOrders)">${['Naya','Confirm','Out','Delivered','Cancel'].map(st=>`<option ${st===o.status?'selected':''}>${st}</option>`).join('')}</select>
     </div></div>`).join(''):`<div class="empty"><b>📭</b>${ofilter==='Sab'?'Abhi koi order nahi aaya.':'Is status ka koi order nahi hai.'}</div>`)+
    (FB?'':'<div class="warn">⚠ Firebase set nahi hai, isliye orders sirf is phone ke browser me dikhenge.</div>');
+}
+function setRider(){
+  let old=null;try{old=JSON.parse(localStorage.getItem('am_rider'))}catch(e){}
+  const n=(prompt('Rider (delivery wale) ka naam',old?old.n:'')||'').trim();if(!n)return null;
+  const p=(prompt('Rider ka 10 digit phone number',old?old.p:'')||'').replace(/\D/g,'').slice(-10);if(p.length!==10){toast('10 digit number daalo');return null}
+  const c=old&&old.c&&old.p===p?old.c:Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');
+  const r={n,p,c};localStorage.setItem('am_rider',JSON.stringify(r));prompt('Ye rider code copy karke dukaandar ko bhejo',c);return r;
+}
+async function sendRider(id){
+  let r=null;try{r=JSON.parse(localStorage.getItem('am_rider'))}catch(e){}
+  if(!r||!r.c)r=setRider();if(!r)return;
+  const o=(await getOrders()).find(x=>x._id===id);if(!o)return;
+  const km=+prompt('Customer kitne km door hai?')||0;if(km<=0)return;const fee=Math.round(10+7*km);
+  try{
+    const url=`${FB}/riders/${r.c}/offers/${id}.json`,res=await fetch(url);if(!res.ok)throw 0;
+    const old=await res.json();if(old&&(old.st==='accepted'||old.st==='done')){toast('Rider ye order pehle hi le chuka hai');return}
+    const w=await fetch(url,{method:'PUT',body:JSON.stringify({k:id,id:o.id,n:o.name,p:o.phone,a:o.addr||'',g:o.loc||'',t:o.total,pay:o.pay,fee,km,st:'new'})});if(!w.ok)throw 0;
+  }catch(e){toast('Order nahi gaya. Internet aur Firebase rules check karo');return}
+  const link=new URL('rider.html',location.href).href+'#'+encodeURIComponent(JSON.stringify({c:r.c,n:r.n,p:r.p}));
+  location.href='https://wa.me/91'+r.p+'?text='+encodeURIComponent('Naya order '+o.id+'. Rider app kholo aur Duty ON karo:\n'+link);
 }
 function renderItems(){
   const e=products.find(p=>p.id===editId)||{sec:SECS[0],min:1,name:'',cat:'',price:'',unit:'piece',desc:'',stock:true,img:''};
@@ -717,7 +770,7 @@ async function openBanners(){
   if(cur&&typeof cur==='object'){bd.off=!!cur.off;l=(Array.isArray(cur.list)?cur.list:Object.values(cur.list||{})).filter(x=>x&&x.t)}
   if(!l.length&&!(cur&&cur.off))l=BDEF.map(x=>({...x}));
   l.forEach(x=>{if(!x.id)x.id=bid()});
-  await Promise.all(l.map(async x=>{x.img='';x.imgNew=false;if(x.hi){try{const v=await dbGet('images/bn_'+x.id);if(typeof v==='string')x.img=v}catch(e){}}}));
+  await Promise.all(l.map(async x=>{x.pimg='';x.pNew=false;if(x.ph){try{const v=await dbGet('images/bn_'+x.id+'_p');if(typeof v==='string')x.pimg=v}catch(e){}}x.img='';x.imgNew=false;if(x.hi){try{const v=await dbGet('images/bn_'+x.id);if(typeof v==='string')x.img=v}catch(e){}}}));
   bd.list=l;drawBanners();
 }
 function bLinkOpts(sel){
@@ -732,14 +785,23 @@ function drawBanners(){
   <label style="display:flex;gap:8px;align-items:center;font-size:15px;margin:6px 0 10px"><input type="checkbox" ${bd.off?'':'checked'} onchange="bd.off=!this.checked"> Banners dukaan mein dikhao</label>
   ${l.map((b,i)=>{const t=BHEX[b.c]||BHEX.green;return `<div class="card" style="padding:12px;margin-bottom:10px">
    <div style="border-radius:12px;padding:10px 12px;color:#fff;background:linear-gradient(120deg,${t[0]},${t[1]});display:flex;align-items:center;gap:8px;min-height:64px">
-     <div style="flex:1;min-width:0"><b style="font-size:16px">${esc(b.t||'Title')}</b><div style="font-size:13px;opacity:.95">${esc(b.s||'')}</div>${b.b?`<span style="display:inline-block;margin-top:6px;background:#fff;color:#111;font-weight:800;font-size:12px;padding:3px 10px;border-radius:99px">${esc(b.b)}</span>`:''}</div>
+     <div style="flex:1;min-width:0"><b style="font-size:16px;white-space:pre-line">${esc(b.t||'Title')}</b><div style="font-size:13px;opacity:.95;white-space:pre-line">${esc(b.s||'')}</div>${b.b?`<span style="display:inline-block;margin-top:6px;background:#fff;color:#111;font-weight:800;font-size:12px;padding:3px 10px;border-radius:99px">${esc(b.b)}</span>`:''}</div>
      ${b.img?`<img src="${b.img}" style="height:60px;max-width:35%;object-fit:contain">`:''}</div>
-   <input style="margin-top:8px" placeholder="Title (bada text)" maxlength="40" value="${esc(b.t)}" oninput="bd.list[${i}].t=this.value">
-   <input placeholder="Chhota text (optional)" maxlength="70" value="${esc(b.s||'')}" oninput="bd.list[${i}].s=this.value">
+   <textarea style="width:100%" rows="2" placeholder="Title (Enter se nayi line)" maxlength="60" oninput="bd.list[${i}].t=this.value">${esc(b.t||'')}</textarea>
+   <textarea style="width:100%" rows="2" placeholder="Chhota text (optional)" maxlength="120" oninput="bd.list[${i}].s=this.value">${esc(b.s||'')}</textarea>
+   <input placeholder="Banner ka emoji (photo na ho to)" maxlength="8" value="${esc(b.e||'')}" oninput="bd.list[${i}].e=this.value">
    <input placeholder="Button ka text, jaise Shop now ›" maxlength="22" value="${esc(b.b||'')}" oninput="bd.list[${i}].b=this.value">
    <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:6px">
-     <select onchange="bd.list[${i}].c=this.value;drawBanners()">${Object.entries(BCOL).map(([k,v])=>`<option value="${k}" ${k===b.c?'selected':''}>Rang: ${v}</option>`).join('')}</select>
-     <select onchange="bd.list[${i}].l=this.value">${bLinkOpts(b.l||'')}</select></div>
+     <select onchange="bd.list[${i}].c=this.value;drawBanners()">${Object.entries(BCOL).map(([k,v])=>`<option value="${k}" ${k===b.c?'selected':''}>Rang: ${v}</option>`).join('')}</select></div>
+   <details style="margin-top:10px" ${b.open?'open':''} ontoggle="bd.list[${i}].open=this.open"><summary style="cursor:pointer;font-weight:700">📄 Button dabane par khulne wala page</summary>
+    <input placeholder="Page ka title (khali = banner ka title)" maxlength="60" value="${esc(b.pt||'')}" oninput="bd.list[${i}].pt=this.value">
+    <input placeholder="Page ka emoji, jaise 🎉" maxlength="8" value="${esc(b.pe||'')}" oninput="bd.list[${i}].pe=this.value">
+    <textarea style="width:100%" rows="5" placeholder="Page ki jaankari (Enter se nayi line)" maxlength="1000" oninput="bd.list[${i}].px=this.value">${esc(b.px||'')}</textarea>
+    <label class="btn sm ghost" style="cursor:pointer">📷 Page ki photo<input type="file" accept="image/*" hidden onchange="bnPhoto(${i},this,true)"></label>
+    ${b.pimg?`<button class="btn sm ghost" onclick="bd.list[${i}].pimg='';bd.list[${i}].pNew=true;drawBanners()">Photo hatao</button><img src="${b.pimg}" style="display:block;max-width:100%;max-height:130px;margin-top:6px">`:''}
+    <div class="note" style="font-size:12px;margin-top:8px">Page par kaunsa saman dikhe:</div>
+    <select onchange="bd.list[${i}].l=this.value">${bLinkOpts(b.l||'')}</select>
+    <input placeholder="Page ke neeche button ka text (khali = button nahi)" maxlength="24" value="${esc(b.pb||'')}" oninput="bd.list[${i}].pb=this.value"></details>
    <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">
      <label class="btn sm ghost" style="cursor:pointer">📷 Photo<input type="file" accept="image/*" hidden onchange="bnPhoto(${i},this)"></label>
      ${b.img?`<button class="btn sm ghost" onclick="bd.list[${i}].img='';bd.list[${i}].imgNew=true;drawBanners()">Photo hatao</button>`:''}
@@ -753,17 +815,17 @@ function drawBanners(){
   <div class="row" style="gap:8px"><button class="btn acc" style="font-size:16px" onclick="bnSave()">✓ Save karo</button><button class="btn ghost" style="font-size:16px" onclick="closeMd()">Band karo</button></div>`;
 }
 function bnAdd(){if(bd.list.length>=5)return;bd.list.push({id:bid(),t:'',s:'',b:'Shop now ›',c:'green',l:'',img:'',imgNew:false});drawBanners()}
-function bnDel(i){const b=bd.list[i];if(b.hi)bdGone.push(b.id);bd.list.splice(i,1);drawBanners()}
+function bnDel(i){const b=bd.list[i];if(b.hi||b.ph)bdGone.push(b.id);bd.list.splice(i,1);drawBanners()}
 function bnMove(i,k){const a=bd.list,j=i+k;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];drawBanners()}
-function bnReset(){bd.list.forEach(b=>{if(b.hi)bdGone.push(b.id)});bd.off=false;bd.list=BDEF.map(x=>({...x,id:bid(),img:'',imgNew:false}));drawBanners()}
-async function bnPhoto(i,inp){const f=inp.files[0];if(!f)return;try{toast('Photo chhoti ho rahi hai…');const d=await shrinkImage(f,520,45,true);bd.list[i].img=d;bd.list[i].imgNew=true;drawBanners();toast('Photo lag gayi ✓')}catch(e){toast('Ye photo nahi khuli')}}
+function bnReset(){bd.list.forEach(b=>{if(b.hi||b.ph)bdGone.push(b.id)});bd.off=false;bd.list=BDEF.map(x=>({...x,id:bid(),img:'',imgNew:false}));drawBanners()}
+async function bnPhoto(i,inp,page){const f=inp.files[0];if(!f)return;try{toast('Photo chhoti ho rahi hai…');const d=await shrinkImage(f,page?720:520,page?70:45,true);const b=bd.list[i];if(page){b.pimg=d;b.pNew=true}else{b.img=d;b.imgNew=true}drawBanners();toast('Photo lag gayi ✓')}catch(e){toast('Ye photo nahi khuli')}}
 async function bnSave(){
   const l=bd.list.filter(b=>(b.t||'').trim());
   if(!l.length&&!bd.off){toast('Kam se kam ek banner mein Title likho');return}
   try{
-    for(const id of bdGone)await dbSet('images/bn_'+id,null);
-    for(const b of l){if(b.imgNew||(b.hi&&!b.img)){await dbSet('images/bn_'+b.id,b.img||null)}}
-    const out=l.map(b=>({id:b.id,t:b.t.trim().slice(0,40),s:(b.s||'').trim().slice(0,70),b:(b.b||'').trim().slice(0,22),c:b.c||'green',l:b.l||'',hi:b.img?1:0}));
+    for(const id of bdGone){await dbSet('images/bn_'+id,null);await dbSet('images/bn_'+id+'_p',null)}
+    for(const b of l){if(b.imgNew||(b.hi&&!b.img)){await dbSet('images/bn_'+b.id,b.img||null)}if(b.pNew)await dbSet('images/bn_'+b.id+'_p',b.pimg||null)}
+    const out=l.map(b=>({id:b.id,t:b.t.trim().slice(0,60),s:(b.s||'').trim().slice(0,120),e:(b.e||'').trim(),pt:(b.pt||'').trim(),pe:(b.pe||'').trim(),px:(b.px||'').trim().slice(0,1000),pb:(b.pb||'').trim(),ph:b.pimg?1:0,b:(b.b||'').trim().slice(0,22),c:b.c||'green',l:b.l||'',hi:b.img?1:0}));
     await dbSet('settings/banners',{off:!!bd.off,list:out});
   }catch(e){toast('Save nahi hua. Internet check karo ya dobara login karo');return}
   closeMd();bulkMsg='✓ Banners save ho gaye. Dukaan mein ab naye banners dikhenge.';renderItems();

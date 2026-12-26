@@ -18,7 +18,7 @@ button.g{background:#eef3f0;color:#17251d;box-shadow:none}button.on{background:#
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;justify-content:center;background:#fff;padding:10px 10px calc(10px + env(safe-area-inset-bottom,0px))}
 nav button{flex:1;max-width:160px;padding:11px 2px;font-size:12px}select,textarea{width:100%;padding:11px;border:1.5px solid #cfdad3;border-radius:10px;font:inherit}
 #t{position:fixed;left:16px;right:16px;bottom:90px;background:#111;color:#fff;padding:12px;border-radius:10px;display:none;text-align:center;z-index:9}
-</style></head><body><main><div style="color:#ffc400;font-size:12px;padding-top:env(safe-area-inset-top,0px)">Version 6</div><h1 id="h">ApnaMart Partner</h1><div id="v"></div></main><nav id="n" hidden></nav><div id="t"></div>
+</style></head><body><main><div style="color:#ffc400;font-size:12px;padding-top:env(safe-area-inset-top,0px)">Version 8</div><h1 id="h">ApnaMart Partner</h1><div id="v"></div></main><nav id="n" hidden></nav><button id="al" hidden style="position:fixed;left:12px;right:12px;bottom:90px;z-index:8">🔔 Tap to turn on order alarm</button><div id="t"></div>
 <script>
 const KEY='AIzaSyDb7cnP2sPTiWxYkYg9kJh5geHIGCcsHu0',FB='https://jagdamba-store-55388-default-rtdb.asia-southeast1.firebasedatabase.app',AU='https://identitytoolkit.googleapis.com/v1/accounts';
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -69,14 +69,20 @@ function go(t){tab=t;const p=shop.profile;$('#h').textContent=p.name||'My shop';
 
 let only='',ords=[],view='new',days=1,seen=null,seenShop='',ac=null;
 addEventListener('pointerdown',()=>{ac=ac||new AudioContext();ac.resume()});
-function beep(){navigator.vibrate&&navigator.vibrate([300,150,300]);if(!ac)return;[0,.35,.7].forEach(d=>{const o=ac.createOscillator();o.frequency.value=880;o.connect(ac.destination);o.start(ac.currentTime+d);o.stop(ac.currentTime+d+.22)})}
+let tune=null,playing=null,asked=false;
+async function loadTune(){if(asked||!ac)return;asked=true;try{const r=await fetch('alarm.mp3',{cache:'no-cache'});if(r.ok)tune=await ac.decodeAudioData(await r.arrayBuffer())}catch(e){}}
+addEventListener('pointerdown',()=>setTimeout(loadTune));
+function beep(){navigator.vibrate&&navigator.vibrate([500,200,500]);if(!ac)return;ac.resume();loadTune();
+ if(tune){if(!playing){playing=ac.createBufferSource();playing.buffer=tune;playing.connect(ac.destination);playing.onended=()=>playing=null;playing.start()}return}[0,.3,.6,.9].forEach((d,i)=>{const o=ac.createOscillator();o.type='square';o.frequency.value=i%2?760:1040;o.connect(ac.destination);o.start(ac.currentTime+d);o.stop(ac.currentTime+d+.25)})}
+setInterval(()=>{const on=!!sid&&!$('#n').hidden;$('#al').hidden=!on||!!ac;if(on&&seen&&seen.size)beep()},3000);
+addEventListener('pointerdown',()=>{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})});
 async function load(){const id=sid,o=await db(`shops/${id}/orders`)||{};if(id!==sid)return;
  ords=Object.entries(o).map(([k,v])=>({...v,k})).sort((x,y)=>String(y.time).localeCompare(String(x.time)));
  const n=ords.filter(x=>x.status==='Naya').map(x=>x.k);
  if(seenShop!==id){seen=null;seenShop=id}
  if(n.some(k=>!seen||!seen.has(k))){beep();toast('New order received')}
  seen=new Set(n)}
-setInterval(async()=>{if(!sid||$('#n').hidden||document.hidden||!['home','orders'].includes(tab))return;try{await load()}catch(e){return}tab==='home'?drawHome():tab==='orders'&&draw()},20000);
+setInterval(async()=>{if(!sid||$('#n').hidden)return;try{await load()}catch(e){return}tab==='home'?drawHome():tab==='orders'&&draw()},8000);
 const rs=n=>'₹'+Math.round(n).toLocaleString('en-IN'),sum=a=>a.reduce((t,x)=>t+(+x.total||0),0),box=(v,l)=>`<div class="c f" style="margin:0;min-width:45%"><h2>${v}</h2><div class="m">${l}</div></div>`;
 async function home(){$('#v').innerHTML='<div class="c">Loading…</div>';try{await load()}catch(e){$('#v').innerHTML='<div class="c">Could not load. Tap Home again.</div>';return}if(tab==='home')drawHome()}
 function drawHome(){
@@ -89,7 +95,7 @@ function draw(){
  const G={new:['Naya'],accepted:['Accepted'],out:['Out']},today=ords.filter(x=>new Date(x.time).toDateString()===new Date().toDateString());
  const btn=(x,v,l,c='')=>`<button class="${c}" onclick="setStatus('${esc(x.k)}','${v}')">${l}</button>`,ph=x=>String(x.phone).replace(/\D/g,'').slice(-10);
  $('#v').innerHTML=`<div class="r" style="margin:0 0 10px">${box(ords.filter(x=>x.status==='Naya').length,'New orders')}${box(today.length,'Orders today')}${box(rs(sum(today.filter(x=>x.status==='Delivered'))),'Sales today')}</div><div class="r" style="margin:0 0 10px">${Object.keys(G).map(g=>`<button class="f ${g===view?'':'g'}" onclick="view='${g}';draw()">${{new:'New',accepted:'Accepted',out:'Out for delivery'}[g]} (${ords.filter(x=>G[g].includes(x.status)).length})</button>`).join('')}</div>`+
- (ords.filter(x=>G[view].includes(x.status)).map(x=>card(x,`${x.status==='Naya'?btn(x,'Accepted','Accept','on')+btn(x,'Rejected','Reject','off'):x.status==='Accepted'?btn(x,'Out','Out for delivery'):btn(x,'Delivered','Delivered','on')}<a href="tel:${ph(x)}">Call</a><a href="https://wa.me/91${ph(x)}">WhatsApp</a>`)).join('')||'<div class="c">No orders here.</div>')}
+ (ords.filter(x=>G[view].includes(x.status)).map(x=>card(x,`${x.status==='Naya'?btn(x,'Accepted','Accept','on')+btn(x,'Rejected','Reject','off'):x.status==='Accepted'?btn(x,'Out','🙋 Khud deliver karunga'):btn(x,'Delivered','Delivered','on')}${x.status==='Naya'?'':riderBox(x)}<a href="tel:${ph(x)}">Call</a><a href="https://wa.me/91${ph(x)}">WhatsApp</a>`)).join('')||'<div class="c">No orders here.</div>')}
 function card(x,actions=''){return `<div class="c"><b>${esc(x.name)} · ₹${esc(x.total)}</b><div class="m">#${esc(x.id)} · ${new Date(x.time).toLocaleString('en-IN')} · ${esc(x.status==='Naya'?'New':x.status)}</div><p>${Object.values(x.items||{}).map(i=>`${esc(i.n)} × ${esc(i.q)}`).join('<br>')}</p><div>${esc(x.addr)}</div><div class="r">${actions}</div></div>`}
 async function hist(){$('#v').innerHTML='<div class="c">Loading…</div>';try{await load()}catch(e){$('#v').innerHTML='<div class="c">Could not load. Tap History again.</div>';return}if(tab==='hist')drawHist()}
 function drawHist(){
@@ -98,6 +104,35 @@ function drawHist(){
  $('#v').innerHTML=`<div class="r" style="margin:0 0 10px">${[[1,'Today'],[7,'7 days'],[30,'30 days'],[0,'All']].map(([d,n])=>`<button class="f ${d===days?'':'g'}" onclick="days=${d};drawHist()">${n}</button>`).join('')}</div><div class="r" style="margin:0 0 10px">${box(done.length,'Delivered')}${box(rs(sum(done)),'Sales')}</div>
  <div class="c"><h2>Items sold</h2>${Object.entries(sold).sort((a,b)=>b[1][0]-a[1][0]).map(([n,[q,r]])=>`<div class="r"><span class="f">${esc(n)}</span><b>${q} · ${rs(r)}</b></div>`).join('')||'Nothing sold yet.'}</div>`+l.map(x=>card(x)).join('')}
 
+const RIDER_BASE=10,RIDER_PER_KM=7;
+const rdGet=k=>{try{return JSON.parse(localStorage.getItem('am_rd_'+k))}catch(e){return null}};
+let rdSt={},rdBusy=false;
+function riderBox(x){
+ const r=rdGet(x.k),st=rdSt[x.k];
+ if(!r)return `<button onclick="callRider('${x.k}')">🛵 Rider bulao</button>`;
+ const t={new:'⏳ Rider ke jawab ka intezaar',accepted:'✅ Rider ne order le liya',done:'🎉 Rider ne deliver kar diya. Delivered dabao',rejected:'❌ Rider ne chhod diya'}[st||'new'];
+ return `<div style="width:100%">${t}<br>${r.km} km · Rider ₹${r.fee} · Aapke paas ₹${Math.round(x.total-(st==='rejected'?0:r.fee))}</div>${st==='rejected'?`<button onclick="callRider('${x.k}')">Dobara rider bulao</button>`:''}`;
+}
+async function callRider(k){
+ if(rdBusy)return;const x=ords.find(o=>o.k===k);if(!x)return;
+ let code=localStorage.getItem('am_rcode');
+ if(!code){code=(prompt('Dashboard se mila rider code paste karo')||'').trim();if(!/^[0-9a-f]{32}$/.test(code)){toast('Rider code galat hai');return}}
+ rdBusy=true;
+ try{
+  const p=shop.profile,m=/q=(-?[\d.]+),(-?[\d.]+)/.exec(x.loc||'');let km=0;
+  if(m&&p.lat&&p.lng){try{const j=await(await fetch(`https://router.project-osrm.org/route/v1/driving/${p.lng},${p.lat};${m[2]},${m[1]}?overview=false`)).json();km=j.routes[0].distance/1000}catch(e){}}
+  if(!km)km=+prompt('Doori nahi nikli. Kitne km hai?')||0;
+  if(km<=0)return;
+  km=Math.round(km*10)/10;const fee=Math.round(RIDER_BASE+RIDER_PER_KM*km);
+  if(!confirm(`${km} km: rider ko ₹${fee}, aapke paas ₹${Math.round(x.total-fee)}. Rider bulayein?`))return;
+  await db(`riders/${code}/offers/${k}`,'PUT',{k,id:x.id||k,n:x.name,p:x.phone,a:x.addr||'',g:x.loc||'',t:x.total,pay:x.pay,fee,km,from:(p.name||'Shop')+', '+(p.address||''),st:'new'});
+  localStorage.setItem('am_rcode',code);localStorage.setItem('am_rd_'+k,JSON.stringify({km,fee,code}));delete rdSt[k];toast('Rider ko order bhej diya');draw();
+ }catch(e){localStorage.removeItem('am_rcode');toast('Rider ko nahi gaya. Internet, code aur Firebase rules check karo')}finally{rdBusy=false}
+}
+setInterval(async()=>{if(!sid||typeof ords==='undefined')return;let ch=false;
+ for(const x of ords){const r=rdGet(x.k);if(!r||!['Accepted','Out'].includes(x.status))continue;
+  try{const st=await db(`riders/${r.code}/offers/${x.k}/st`);if(st&&st!==rdSt[x.k]){rdSt[x.k]=st;ch=true}}catch(e){}}
+ if(ch&&tab==='orders')draw()},8000);
 async function setStatus(k,v){if(v==='Rejected'&&!confirm('Reject this order?'))return;await db(`shops/${sid}/orders/${k}/status`,'PUT',v);
  if(v==='Accepted')for(const i of Object.values((ords.find(x=>x.k===k)||{}).items||{})){const key=String(i.k||'').replace(`m_${sid}_`,'').replace('#','__'),s=shop.stock[key];if(s){const n=Math.max(0,s.qty-i.q);await save(key,{qty:n,inStock:n>0})}}await orders()}
 

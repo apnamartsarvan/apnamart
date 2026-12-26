@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>ApnaMart Rider</title>
+<style>*{box-sizing:border-box}body{margin:0 auto;max-width:460px;background:#1e2939;color:#111;font:16px/1.45 system-ui,sans-serif;padding-bottom:90px}
+header{position:sticky;top:0;background:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center}
+.sw{border:0;border-radius:99px;padding:10px 18px;font:700 15px system-ui;color:#fff;background:#8a93a3}.sw.on{background:#059652}
+main{padding:14px}.c{background:#fff;border-radius:16px;padding:16px;margin-bottom:12px}.g{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;text-align:center}.g b{display:block;font-size:22px}small{color:#667}
+.b{display:block;width:100%;border:0;border-radius:12px;padding:14px;margin-top:8px;text-align:center;text-decoration:none;font:700 16px system-ui;background:#eef0f4;color:#111}.ok{background:#059652;color:#fff}.no{background:#B42318;color:#fff}
+nav{position:fixed;bottom:0;left:0;right:0;max-width:460px;margin:auto;background:#fff;display:flex;padding-bottom:env(safe-area-inset-bottom,0px)}nav button{flex:1;border:0;background:none;padding:10px 0;font:600 12px system-ui;color:#667}nav button.on{color:#d81b60}nav span{display:block;font-size:22px}</style></head><body>
+<header><div><b id="nm">ApnaMart Rider</b><br><small id="st">Offline</small></div><button id="sw" class="sw">Duty OFF</button></header>
+<main id="m"></main><nav id="nv"></nav>
+<script>
+const FB='https://jagdamba-store-55388-default-rtdb.asia-southeast1.firebasedatabase.app';
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const get=(k,v)=>{try{return JSON.parse(localStorage.getItem('rd_'+k))??v}catch(e){return v}},set=(k,v)=>localStorage.setItem('rd_'+k,JSON.stringify(v));
+try{const h=JSON.parse(decodeURIComponent(location.hash.slice(1)));if(h.c){set('me',h);history.replaceState(null,'',location.pathname)}}catch(e){}
+const me=get('me',null);let hist=get('hist',[]),ses=get('ses',[]),on=get('on',false),cur=get('cur',null),offers=[],tab='home',msg='',lock=null,seen='';
+const api=async(p,method,v)=>{const r=await fetch(`${FB}/${p}.json`,method?{method,body:JSON.stringify(v)}:undefined);if(!r.ok)throw r.status;return r.json()};
+const day=t=>new Date(t).toDateString(),hm=t=>new Date(t).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'}),money=n=>'₹'+Math.round(n);
+/* duty time: app band ho gayi thi to aakhri signal par session band */
+{const s=ses[ses.length-1];if(on&&(!s||Date.now()-s.off>300000)){on=false;set('on',on)}}
+const awake=async()=>{try{lock=await navigator.wakeLock.request('screen')}catch(e){}};
+async function duty(){
+  if(!me){alert('Pehle dashboard se bheja hua rider link kholo');return}
+  if(on&&cur){alert('Pehle chalu delivery poori karo');return}
+  on=!on;set('on',on);const t=Date.now();
+  if(on){ses.push({on:t,off:t});awake()}else{const s=ses[ses.length-1];if(s)s.off=t;offers=[];if(lock)lock.release().catch(()=>{})}
+  set('ses',ses=ses.slice(-200));ring();draw();try{await api(`riders/${me.c}/online`,'PUT',on?t:null)}catch(e){msg='Server se jud nahi paye';draw()}tick();
+}
+function gps(){if(!cur)return;const k=cur.k;navigator.geolocation.getCurrentPosition(async p=>{if(!cur||cur.k!==k)return;
+  try{await api('live/'+k,'PUT',{lat:p.coords.latitude,lng:p.coords.longitude,t:{'.sv':'timestamp'},n:me.n,p:me.p});msg='✅ Live location ja rahi hai '+hm(Date.now())}catch(e){msg='❌ Location nahi gayi. Internet/Rules check karo'}draw()},
+  ()=>{msg='❌ GPS on karo aur Allow dabao';draw()},{enableHighAccuracy:true,timeout:10000,maximumAge:3000})}
+const al=new Audio('rider-alarm.mp3');al.loop=true;let ac=null;
+addEventListener('pointerdown',()=>{ac=ac||new AudioContext();ac.resume();if(al.paused&&!offers.length){al.muted=true;al.play().then(()=>{al.pause();al.muted=false}).catch(()=>{al.muted=false})}});
+function ring(){
+  if(!on||!offers.length){al.pause();al.currentTime=0;return}
+  navigator.vibrate&&navigator.vibrate([500,200,500]);al.muted=false;
+  al.play().catch(()=>{if(!ac)return;const o=ac.createOscillator();o.frequency.value=880;o.connect(ac.destination);o.start();o.stop(ac.currentTime+1)});
+}
+async function tick(){
+  if(!me||!on)return;const s=ses[ses.length-1];if(s){s.off=Date.now();set('ses',ses)}
+  gps();
+  try{await api(`riders/${me.c}/online`,'PUT',{'.sv':'timestamp'});const o=await api(`riders/${me.c}/offers`)||{};
+    offers=Object.values(o).filter(x=>x&&x.st==='new');const ids=offers.map(x=>x.k).join();
+    if(ids&&ids!==seen){}seen=ids;ring()}catch(e){msg='❌ Server se jud nahi paye. Internet/Rules check karo'}
+  draw();
+}
+async function act(k,st){
+  const o=cur&&cur.k===k?cur:offers.find(x=>x.k===k);if(!o)return;
+  if(st==='done'&&!confirm('Order customer ko de diya?'))return;
+  if(st==='rejected'&&!confirm('Ye order chhodna hai?'))return;
+  try{await api(`riders/${me.c}/offers/${k}/st`,'PUT',st);if(st==='done')await api('live/'+k,'PUT',null)}catch(e){alert('Nahi hua. Internet check karke dobara dabao');return}
+  offers=offers.filter(x=>x.k!==k);
+  if(st==='accepted')cur=o;else{hist.unshift({...o,st,at:Date.now()});if(st==='done')cur=null}
+  set('cur',cur);set('hist',hist=hist.slice(0,300));ring();draw();gps();
+}
+const stats=l=>({done:l.filter(x=>x.st==='done'),no:l.filter(x=>x.st==='rejected')});
+const sum=(l,f)=>l.reduce((s,x)=>s+(+x[f]||0),0);
+function card(o,active){const map=/^https:\/\/maps\.google\.com\//.test(o.g||'')?o.g:'https://maps.google.com/?q='+encodeURIComponent(o.a||'');
+  return `<div class="c"><small>${active?'CHALU DELIVERY':'NAYA ORDER'} #${esc(o.id)}</small><br>${o.from?'🏪 Uthana: '+esc(o.from)+'<br>':''}${o.km?'📏 '+esc(o.km)+' km<br>':''}<b>${esc(o.n)}</b><br>${esc(o.a)}<br>Order ${money(o.t)} (${esc(o.pay)}) · Aapki kamai <b>${money(o.fee)}</b>
+  ${active?`<a class="b" target="_blank" href="${esc(map)}">🗺 Raasta dekho</a><a class="b" href="tel:${esc(o.p)}">📞 Customer ko call</a><button class="b ok" onclick="act('${esc(o.k)}','done')">✓ Delivery ho gayi</button>`
+  :`<button class="b ok" ${cur?'disabled':''} onclick="act('${esc(o.k)}','accepted')">${cur?'Pehle chalu delivery poori karo':'Accept karo'}</button><button class="b no" onclick="act('${esc(o.k)}','rejected')">Chhodo</button>`}</div>`}
+function draw(){
+  $('sw').textContent=on?'Duty ON':'Duty OFF';$('sw').className='sw'+(on?' on':'');$('st').textContent=on?'Online':'Offline';if(me)$('nm').textContent=me.n;
+  const today=hist.filter(x=>day(x.at)===day(Date.now())),T=stats(today),start=new Date().setHours(0,0,0,0);
+  const S=ses.filter(s=>s.off>start),mins=Math.floor(S.reduce((a,s)=>a+s.off-Math.max(s.on,start),0)/60000);
+  const box=(a,b,c)=>`<div class="c g"><div><b>${a[0]}</b><small>${a[1]}</small></div><div><b>${b[0]}</b><small>${b[1]}</small></div><div><b>${c[0]}</b><small>${c[1]}</small></div></div>`;
+  const top=box([money(sum(T.done,'fee')),'Aaj ki kamai'],[T.done.length,'Order kiye'],[T.no.length,'Order chhode']);
+  let h='';
+  if(tab==='home')h=top+(msg?`<div class="c">${msg}</div>`:'')+(cur?card(cur,true):'')+offers.filter(o=>!cur||o.k!==cur.k).map(o=>card(o,false)).join('')+(!cur&&!offers.length?`<div class="c">${on?'Order ka intezaar hai… screen on rakho.':'Kaam shuru karne ke liye upar Duty OFF dabao.'}</div>`:'');
+  else if(tab==='hist')h=hist.length?hist.map(x=>`<div class="c"><b>#${esc(x.id)} ${x.st==='done'?'✅ Deliver':'❌ Chhoda'}</b><br><small>${new Date(x.at).toLocaleDateString('en-IN',{day:'numeric',month:'short'})}, ${hm(x.at)}</small><br>${esc(x.a)} ${x.st==='done'?'· Kamai '+money(x.fee):''}</div>`).join(''):'<div class="c">Abhi koi history nahi.</div>';
+  else if(tab==='pay'){const all=stats(hist).done,cod=T.done.filter(x=>x.pay==='COD');
+    h=top+`<div class="c"><b>Aaj online: ${Math.floor(mins/60)} ghante ${mins%60} min</b>${S.map(s=>`<br><small>${hm(Math.max(s.on,start))} se ${on&&s===ses[ses.length-1]?'abhi tak':hm(s.off)}</small>`).join('')}</div><div class="c">COD cash dukaan ko dena: <b>${money(sum(cod,'t'))}</b><br>Is phone par kul kamai: <b>${money(sum(all,'fee'))}</b> (${all.length} order)</div>`}
+  else h=`<div class="c"><b>${esc(me?me.n:'Link nahi khula')}</b><br>${esc(me?me.p:'Dashboard se rider link mangwao.')}</div>`;
+  $('m').innerHTML=h;
+  $('nv').innerHTML=[['home','🏠','Home'],['hist','🧾','History'],['pay','💰','Kamai'],['me','👤','Profile']].map(([k,i,l])=>`<button class="${tab===k?'on':''}" onclick="tab='${k}';draw()"><span>${i}</span>${l}</button>`).join('');
+}
+$('sw').onclick=duty;document.addEventListener('visibilitychange',()=>{if(!document.hidden&&on){awake();tick()}});
+if(on)awake();draw();tick();setInterval(tick,5000);
+</script></body></html>
