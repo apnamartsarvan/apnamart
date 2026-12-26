@@ -74,13 +74,13 @@ async function loadTune(){if(asked||!ac)return;asked=true;try{const r=await fetc
 addEventListener('pointerdown',()=>setTimeout(loadTune));
 function beep(){navigator.vibrate&&navigator.vibrate([500,200,500]);if(!ac)return;ac.resume();loadTune();
  if(tune){if(!playing){playing=ac.createBufferSource();playing.buffer=tune;playing.connect(ac.destination);playing.onended=()=>playing=null;playing.start()}return}[0,.3,.6,.9].forEach((d,i)=>{const o=ac.createOscillator();o.type='square';o.frequency.value=i%2?760:1040;o.connect(ac.destination);o.start(ac.currentTime+d);o.stop(ac.currentTime+d+.25)})}
-setInterval(()=>{const on=!!sid&&!$('#n').hidden;$('#al').hidden=!on||!!ac;if(on&&seen&&seen.size)beep()},3000);
+setInterval(()=>{const on=!!sid&&!$('#n').hidden;$('#al').hidden=!on||!!ac;if(on&&seen&&seen.size&&Date.now()<ringTill)beep();else if(playing){playing.stop();playing=null}},3000);
 addEventListener('pointerdown',()=>{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})});
 async function load(){const id=sid,o=await db(`shops/${id}/orders`)||{};if(id!==sid)return;
  ords=Object.entries(o).map(([k,v])=>({...v,k})).sort((x,y)=>String(y.time).localeCompare(String(x.time)));
  const n=ords.filter(x=>x.status==='Naya').map(x=>x.k);
  if(seenShop!==id){seen=null;seenShop=id}
- if(n.some(k=>!seen||!seen.has(k))){beep();toast('New order received')}
+ if(n.some(k=>!seen||!seen.has(k))){ringTill=Date.now()+30000;beep();toast('New order received')}
  seen=new Set(n)}
 setInterval(async()=>{if(!sid||$('#n').hidden)return;try{await load()}catch(e){return}tab==='home'?drawHome():tab==='orders'&&draw()},8000);
 const rs=n=>'₹'+Math.round(n).toLocaleString('en-IN'),sum=a=>a.reduce((t,x)=>t+(+x.total||0),0),box=(v,l)=>`<div class="c f" style="margin:0;min-width:45%"><h2>${v}</h2><div class="m">${l}</div></div>`;
@@ -105,34 +105,41 @@ function drawHist(){
  <div class="c"><h2>Items sold</h2>${Object.entries(sold).sort((a,b)=>b[1][0]-a[1][0]).map(([n,[q,r]])=>`<div class="r"><span class="f">${esc(n)}</span><b>${q} · ${rs(r)}</b></div>`).join('')||'Nothing sold yet.'}</div>`+l.map(x=>card(x)).join('')}
 
 const RIDER_BASE=10,RIDER_PER_KM=7;
+var ringTill=0;
 const rdGet=k=>{try{return JSON.parse(localStorage.getItem('am_rd_'+k))}catch(e){return null}};
 let rdSt={},rdBusy=false;
 function riderBox(x){
- const r=rdGet(x.k),st=rdSt[x.k];
- if(!r)return `<button onclick="callRider('${x.k}')">🛵 Rider bulao</button>`;
- const t={new:'⏳ Rider ke jawab ka intezaar',accepted:'✅ Rider ne order le liya',done:'🎉 Rider ne deliver kar diya. Delivered dabao',rejected:'❌ Rider ne chhod diya'}[st||'new'];
- return `<div style="width:100%">${t}<br>${r.km} km · Rider ₹${r.fee} · Aapke paas ₹${Math.round(x.total-(st==='rejected'?0:r.fee))}</div>${st==='rejected'?`<button onclick="callRider('${x.k}')">Dobara rider bulao</button>`:''}`;
+ const r=rdGet(x.k),s=rdSt[x.k]||{};
+ if(!r||!r.codes)return x.status==='Delivered'||x.status==='Rejected'?'':`<button onclick="callRider('${x.k}')">🛵 Rider bulao</button>`;
+ const t=s.done?'🎉 Deliver ho gaya':s.n?`✅ ${esc(s.n)} ne order le liya <a href="tel:${esc(s.p)}">📞</a>`:s.no?'❌ Sab rider ne chhod diya':'⏳ Rider ke accept ka intezaar';
+ return `<div style="width:100%">${t}<br>${r.km} km · Rider ₹${r.fee} · Aapke paas ₹${Math.round(x.total-(s.no?0:r.fee))}</div>${!s.n&&!s.done&&x.status!=='Delivered'?`<button onclick="callRider('${x.k}')">Dobara bulao</button>`:''}`;
 }
 async function callRider(k){
- if(rdBusy)return;const x=ords.find(o=>o.k===k);if(!x)return;
- let code=localStorage.getItem('am_rcode');
- if(!code){code=(prompt('Dashboard se mila rider code paste karo')||'').trim();if(!/^[0-9a-f]{32}$/.test(code)){toast('Rider code galat hai');return}}
- rdBusy=true;
+ if(rdBusy)return;const x=ords.find(o=>o.k===k);if(!x)return;rdBusy=true;
  try{
+  const all=Object.keys(await db('riderList')||{}),codes=[];
+  await Promise.all(all.map(async c=>{const [ok,on]=await Promise.all([db(`riderOk/${c}`),db(`riders/${c}/online`)]);if(ok===true&&on&&Date.now()-on<120000)codes.push(c)}));
+  if(!codes.length){toast('Abhi koi rider online nahi hai');return}
   const p=shop.profile,m=/q=(-?[\d.]+),(-?[\d.]+)/.exec(x.loc||'');let km=0;
   if(m&&p.lat&&p.lng){try{const j=await(await fetch(`https://router.project-osrm.org/route/v1/driving/${p.lng},${p.lat};${m[2]},${m[1]}?overview=false`)).json();km=j.routes[0].distance/1000}catch(e){}}
   if(!km)km=+prompt('Doori nahi nikli. Kitne km hai?')||0;
   if(km<=0)return;
   km=Math.round(km*10)/10;const fee=Math.round(RIDER_BASE+RIDER_PER_KM*km);
   if(!confirm(`${km} km: rider ko ₹${fee}, aapke paas ₹${Math.round(x.total-fee)}. Rider bulayein?`))return;
-  await db(`riders/${code}/offers/${k}`,'PUT',{k,id:x.id||k,n:x.name,p:x.phone,a:x.addr||'',g:x.loc||'',t:x.total,pay:x.pay,fee,km,from:(p.name||'Shop')+', '+(p.address||''),st:'new'});
-  localStorage.setItem('am_rcode',code);localStorage.setItem('am_rd_'+k,JSON.stringify({km,fee,code}));delete rdSt[k];toast('Rider ko order bhej diya');draw();
- }catch(e){localStorage.removeItem('am_rcode');toast('Rider ko nahi gaya. Internet, code aur Firebase rules check karo')}finally{rdBusy=false}
+  const o={k,id:x.id||k,n:x.name,p:x.phone,a:x.addr||'',g:x.loc||'',t:x.total,pay:x.pay,fee,km,shop:p.name||'Shop',from:(p.name||'Shop')+', '+(p.address||''),st:'new'};
+  await Promise.all(codes.map(c=>db(`riders/${c}/offers/${k}`,'PUT',o)));
+  localStorage.setItem('am_rd_'+k,JSON.stringify({km,fee,codes}));delete rdSt[k];toast(codes.length+' rider ko order bhej diya');draw();
+ }catch(e){toast('Rider ko nahi gaya. Internet aur Firebase rules check karo')}finally{rdBusy=false}
 }
 setInterval(async()=>{if(!sid||typeof ords==='undefined')return;let ch=false;
- for(const x of ords){const r=rdGet(x.k);if(!r||!['Accepted','Out'].includes(x.status))continue;
-  try{const st=await db(`riders/${r.code}/offers/${x.k}/st`);if(st&&st!==rdSt[x.k]){rdSt[x.k]=st;ch=true}}catch(e){}}
- if(ch&&tab==='orders')draw()},8000);
+ for(const x of ords){const r=rdGet(x.k);if(!r||!r.codes||!['Accepted','Out'].includes(x.status))continue;
+  try{const j=await db(`jobs/${x.k}`),st=await Promise.all(r.codes.map(c=>db(`riders/${c}/offers/${x.k}/st`)));
+   const s={n:j&&j.n,p:j&&j.p,done:st.includes('done'),no:!j&&st.every(v=>v==='rejected')};
+   if(JSON.stringify(s)!==JSON.stringify(rdSt[x.k])){rdSt[x.k]=s;ch=true}
+   const put=async v=>{await db(`shops/${sid}/orders/${x.k}/status`,'PUT',v);x.status=v;ch=true};
+   if(j&&x.status==='Accepted')await put('Out');if(s.done&&x.status==='Out')await put('Delivered');
+  }catch(e){}}
+ if(ch&&tab==='orders')draw()},6000);
 async function setStatus(k,v){if(v==='Rejected'&&!confirm('Reject this order?'))return;await db(`shops/${sid}/orders/${k}/status`,'PUT',v);
  if(v==='Accepted')for(const i of Object.values((ords.find(x=>x.k===k)||{}).items||{})){const key=String(i.k||'').replace(`m_${sid}_`,'').replace('#','__'),s=shop.stock[key];if(s){const n=Math.max(0,s.qty-i.q);await save(key,{qty:n,inStock:n>0})}}await orders()}
 

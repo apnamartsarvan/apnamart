@@ -304,10 +304,11 @@ function renderAdmin(){
    <button class="btn ${tab==='history'?'':'ghost'}" onclick="tab='history';renderAdmin()">📜 History</button>
    <button class="btn ${tab==='items'?'':'ghost'}" onclick="tab='items';renderAdmin()">🛒 Saman</button>
    <button class="btn ${tab==='shops'?'':'ghost'}" onclick="tab='shops';renderAdmin()">🏪 Shops</button>
+   <button class="btn ${tab==='riders'?'':'ghost'}" onclick="tab='riders';renderAdmin()">🛵 Riders</button>
    <button class="btn ${tab==='settings'?'':'ghost'}" style="flex:.45" aria-label="Setting" onclick="tab='settings';renderAdmin()">⚙️</button>
    <button class="btn ghost" style="flex:.5" aria-label="Logout" onclick="logout()">⏻</button></div>
    <div id="tabBody"></div>`;
-  tab==='orders'?renderOrders():tab==='history'?renderHistory(true):tab==='items'?renderItems():tab==='shops'?renderShops():renderSettings();
+  tab==='orders'?renderOrders():tab==='history'?renderHistory(true):tab==='items'?renderItems():tab==='shops'?renderShops():tab==='riders'?renderRiders():renderSettings();
 }
 let SH=[],BL={};
 async function renderShops(){
@@ -346,7 +347,7 @@ async function addShop(){
     toast('Dukaan aur login ban gaya');renderShops()}catch(e){toast('Save nahi hua')}}
 async function shopOn(id,v){if(!v&&!confirm('Block this shop?'))return;try{await dbSet(`shops/${id}/active`,v)}catch(e){toast('Not saved')}renderShops()}
 async function blockItem(key,v){try{await dbSet('settings/blocked/'+key,v)}catch(e){toast('Not saved')}renderShops()}
-let alSeen=null,alNew=new Set(),alCtx=null,alTune=null,alPlaying=false;
+let alSeen=null,alNew=new Set(),alCtx=null,alTune=null,alPlaying=false,alTill=0;
 addEventListener('pointerdown',async()=>{if(alCtx){alCtx.resume();return}alCtx=new AudioContext();try{const r=await fetch('alarm.mp3',{cache:'no-cache'});if(r.ok)alTune=await alCtx.decodeAudioData(await r.arrayBuffer())}catch(e){}});
 function alRing(){
   navigator.vibrate&&navigator.vibrate([500,200,500]);if(!alCtx||alPlaying)return;alPlaying=true;
@@ -362,12 +363,12 @@ function alButton(on){
 setInterval(async()=>{
   if(!document.getElementById('tabBody'))return;
   let a;try{a=await getOrders()}catch(e){return}
-  const n=a.filter(o=>o.status==='Naya').map(o=>o._id);
+  const n=a.filter(o=>o.status==='Naya'&&!(o.shopName&&o.shopName!==CFG.shop)).map(o=>o._id);
   let fresh=false;
-  if(alSeen)n.forEach(id=>{if(!alSeen.has(id)){alNew.add(id);fresh=true}});
+  if(alSeen)n.forEach(id=>{if(!alSeen.has(id)){alNew.add(id);fresh=true;alTill=Date.now()+30000}});
   alSeen=new Set(a.map(o=>o._id));
   alNew.forEach(id=>{if(!n.includes(id))alNew.delete(id)});
-  alButton(alNew.size>0);if(alNew.size)alRing();
+  alButton(alNew.size>0);if(alNew.size&&Date.now()<alTill)alRing();
   if(fresh&&tab==='orders')renderOrders();
 },8000);
 let ofilter='Sab';
@@ -404,31 +405,27 @@ async function renderOrders(){
      <a class="btn sm" style="text-decoration:none" href="tel:+${phone91(o.phone)}">📞 Call</a>
      <a class="btn sm ok" style="text-decoration:none" href="https://wa.me/${phone91(o.phone)}?text=${encodeURIComponent('Hello '+o.name+', this is '+CFG.shop+' regarding your order '+o.id+' ('+money(o.total)+').')}">WhatsApp</a>
      ${o.loc?`<a class="btn sm ghost" style="text-decoration:none" href="${esc(o.loc)}" target="_blank">🗺 Map</a>`:''}
-     <button class="btn sm" onclick="sendRider('${o._id}')">🛵 Rider ko bhejo</button><button class="btn sm ghost" onclick="setRider()">Rider badlo</button>
      <select onchange="setStatus('${o._id}',this.value).then(renderOrders)">${['Naya','Confirm','Out','Delivered','Cancel'].map(st=>`<option ${st===o.status?'selected':''}>${st}</option>`).join('')}</select>
     </div></div>`).join(''):`<div class="empty"><b>📭</b>${ofilter==='Sab'?'Abhi koi order nahi aaya.':'Is status ka koi order nahi hai.'}</div>`)+
    (FB?'':'<div class="warn">⚠ Firebase set nahi hai, isliye orders sirf is phone ke browser me dikhenge.</div>');
 }
-function setRider(){
-  let old=null;try{old=JSON.parse(localStorage.getItem('am_rider'))}catch(e){}
-  const n=(prompt('Rider (delivery wale) ka naam',old?old.n:'')||'').trim();if(!n)return null;
-  const p=(prompt('Rider ka 10 digit phone number',old?old.p:'')||'').replace(/\D/g,'').slice(-10);if(p.length!==10){toast('10 digit number daalo');return null}
-  const c=old&&old.c&&old.p===p?old.c:Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');
-  const r={n,p,c};localStorage.setItem('am_rider',JSON.stringify(r));prompt('Ye rider code copy karke dukaandar ko bhejo',c);return r;
+async function renderRiders(){
+  const el=$('#tabBody');el.innerHTML='<div class="card">Load ho raha hai…</div>';
+  let h='';
+  try{const l=await dbGet('riderList')||{};
+    for(const [c,r] of Object.entries(l)){
+      const [ok,d]=await Promise.all([dbGet('riderOk/'+c),dbGet('riders/'+c)]);
+      const H=Object.values((d&&d.hist)||{}),done=H.filter(x=>x.st==='done'),no=H.filter(x=>x.st==='rejected'),sum=(a,f)=>Math.round(a.reduce((s,x)=>s+(+x[f]||0),0)*10)/10;
+      const today=done.filter(x=>new Date(x.at).toDateString()===new Date().toDateString()),on=d&&d.online&&Date.now()-d.online<120000;
+      h+=`<div class="card"><b>${esc(r.n)}</b> · ${esc(r.p)} ${on?'🟢 Online':'⚪ Offline'}<div class="note">${ok===true?'✅ Approved':ok===false?'❌ Reject':'⏳ Approval baaki'}</div>
+      <div>Aaj: ${today.length} order · ${money(sum(today,'fee'))}<br>Kul kamai: <b>${money(sum(done,'fee'))}</b><br>Deliver kiye: ${done.length} (${sum(done,'km')} km)<br>Chhode: ${no.length} (${sum(no,'km')} km)</div>
+      <details><summary>Poori history</summary>${H.sort((a,b)=>b.at-a.at).map(x=>`<div class="note">${x.st==='done'?'✅':'❌ Chhoda'} #${esc(x.id)} · ${esc(x.shop)} · ${esc(x.km)} km · ${money(x.fee)} · ${new Date(x.at).toLocaleString('en-IN')}</div>`).join('')}</details>
+      <div class="acts"><button class="btn sm ok" onclick="okRider('${esc(c)}',true)">Approve</button><button class="btn sm ghost" onclick="okRider('${esc(c)}',false)">Reject</button></div></div>`;
+    }
+  }catch(e){h='<div class="warn">Riders load nahi hue. Naye Firebase rules Publish karo.</div>'}
+  if(tab==='riders')el.innerHTML=h||'<div class="card">Abhi koi rider register nahi hua.</div>';
 }
-async function sendRider(id){
-  let r=null;try{r=JSON.parse(localStorage.getItem('am_rider'))}catch(e){}
-  if(!r||!r.c)r=setRider();if(!r)return;
-  const o=(await getOrders()).find(x=>x._id===id);if(!o)return;
-  const km=+prompt('Customer kitne km door hai?')||0;if(km<=0)return;const fee=Math.round(10+7*km);
-  try{
-    const url=`${FB}/riders/${r.c}/offers/${id}.json`,res=await fetch(url);if(!res.ok)throw 0;
-    const old=await res.json();if(old&&(old.st==='accepted'||old.st==='done')){toast('Rider ye order pehle hi le chuka hai');return}
-    const w=await fetch(url,{method:'PUT',body:JSON.stringify({k:id,id:o.id,n:o.name,p:o.phone,a:o.addr||'',g:o.loc||'',t:o.total,pay:o.pay,fee,km,st:'new'})});if(!w.ok)throw 0;
-  }catch(e){toast('Order nahi gaya. Internet aur Firebase rules check karo');return}
-  const link=new URL('rider.html',location.href).href+'#'+encodeURIComponent(JSON.stringify({c:r.c,n:r.n,p:r.p}));
-  location.href='https://wa.me/91'+r.p+'?text='+encodeURIComponent('Naya order '+o.id+'. Rider app kholo aur Duty ON karo:\n'+link);
-}
+async function okRider(c,v){if(!/^[0-9a-f]{32}$/.test(c))return;try{await dbSet('riderOk/'+c,v);toast(v?'Approve ho gaya':'Reject ho gaya')}catch(e){toast('Nahi hua')}renderRiders()}
 function renderItems(){
   const e=products.find(p=>p.id===editId)||{sec:SECS[0],min:1,name:'',cat:'',price:'',unit:'piece',desc:'',stock:true,img:''};
   $('#tabBody').innerHTML=`<div id="bulkBox"></div><div class="card"><h2 style="margin:0;font-size:20px">${editId?'Saman badlo':'Naya saman jodo'}</h2>${editId?`<div class="warn" style="margin:8px 0">✏️ Badal rahe ho: <b>${esc(e.name)}</b> · Pack <b>${esc(e.unit)}</b> · Rate <b>₹${esc(e.price)}</b>${e.mrp?` · MRP <b>₹${esc(e.mrp)}</b>`:''}</div>`:''}

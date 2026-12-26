@@ -846,39 +846,39 @@ function histDetail(i){
    <button class="hbtn g" onclick="openWA('Hello ${esc(CFG.shop)}, I have a question about my order #${esc(o.id)}.')">💬 Message the store about this order</button></div>`;
   $('#hist').scrollTop=0;liveTick();
 }
-/* ---------- Live rider tracking (sirf asli GPS) ---------- */
-let lv=null;
+/* ---------- Order tracking screen (live GPS) ---------- */
+let lv=null,lvBusy=false;
 const addCss=h=>{const l=document.createElement('link');l.rel='stylesheet';l.href=h;document.head.appendChild(l)};
 const loadLeaf=()=>window.L?Promise.resolve():loadLeaf.p||(loadLeaf.p=new Promise((ok,no)=>{addCss('https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css');const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';s.onload=ok;s.onerror=()=>{loadLeaf.p=null;no()};document.head.appendChild(s)}));
 const pin=e=>L.divIcon({html:`<div style="font-size:30px;line-height:34px">${e}</div>`,className:'',iconSize:[34,34],iconAnchor:[17,30]});
-let lvBusy=false;
+const fj=p=>fetch(`${FB}/${p}.json`).then(r=>r.ok?r.json():null).catch(()=>null);
 async function liveTick(){
   if(lvBusy||document.hidden||!FB||!trk||!$('#hist').classList.contains('show'))return;
-  const o=getHist().find(x=>x.id===trk);if(!o||!o.key||o.status==='Delivered'||o.status==='Cancel')return;
+  const o=getHist().find(x=>x.id===trk);if(!o||o.status==='Delivered'||o.status==='Cancel')return;
   lvBusy=true;
   try{
-    let r=await fetch(`${FB}/live/${o.key}.json`),d=r.ok?await r.json():null;if(!d&&o.skey){r=await fetch(`${FB}/live/${o.skey}.json`);d=r.ok?await r.json():null}const host=$('#histIn .hd2');
-    if(!d||!d.lat||!host||trk!==o.id)return;
     await loadLeaf();
+    const k=o.skey||o.key,[d,job,sp]=await Promise.all([fj('live/'+k),fj('jobs/'+k),o.shop?fj(`shops/${o.shop}/profile`):null]),host=$('#histIn .hd2');
+    if(!host||trk!==o.id)return;
+    const m=/q=(-?[\d.]+),(-?[\d.]+)/.exec(o.loc||''),home=m?[+m[1],+m[2]]:null,store=sp&&sp.lat?[+sp.lat,+sp.lng]:null;
     if(!lv||lv.id!==o.id){
-      const el=document.createElement('div');el.innerHTML='<div style="background:#15803D;color:#fff;border-radius:14px;padding:12px;text-align:center"><small></small><b style="display:block;font-size:20px"></b></div><div style="height:280px;border-radius:14px;margin:8px 0;position:relative;z-index:0"></div><a class="hbtn g" style="display:block;text-align:center;text-decoration:none"></a>';
-      host.prepend(el);const map=L.map(el.children[1]).setView([d.lat,d.lng],16);
+      const el=document.createElement('div');el.innerHTML='<div style="background:#2f8417;color:#fff;border-radius:16px;padding:14px;text-align:center"><small></small><b style="display:block;font-size:22px"></b></div><div style="height:300px;border-radius:16px;margin:10px 0;position:relative;z-index:0"></div><div></div>';
+      host.prepend(el);const map=L.map(el.children[1]).setView(home||store||[28.609,76.98],15);
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);
-      const m=/q=(-?[\d.]+),(-?[\d.]+)/.exec(o.loc||''),home=m?[+m[1],+m[2]]:null;
-      if(home)L.marker(home,{icon:pin('🏠')}).addTo(map);
-      lv={id:o.id,el,map,home,bike:L.marker([d.lat,d.lng],{icon:pin('🛵')}).addTo(map),line:L.polyline([],{color:'#1d6ff2',weight:5}).addTo(map),fit:false,route:null,at:0};
+      lv={id:o.id,el,map,marks:{},line:L.polyline([],{color:'#1d6ff2',weight:5}).addTo(map),route:null,at:0,fit:''};
     }else if(lv.el.parentNode!==host){host.prepend(lv.el);lv.map.invalidateSize()}
-    const pos=[d.lat,d.lng],age=Math.max(0,Math.round((Date.now()-d.t)/1000)),fresh=age<60;
-    lv.bike.setLatLng(pos);
-    if(!lv.fit){lv.map.invalidateSize();if(lv.home)lv.map.fitBounds([pos,lv.home],{padding:[40,40]});lv.fit=true}else if(!lv.map.getBounds().contains(pos))lv.map.panTo(pos);
-    if(lv.home&&fresh&&Date.now()-lv.at>15000){lv.at=Date.now();
-      try{const j=await(await fetch(`https://router.project-osrm.org/route/v1/driving/${d.lng},${d.lat};${lv.home[1]},${lv.home[0]}?overview=full&geometries=geojson`)).json(),x=j.routes[0];
-        lv.route={min:Math.max(1,Math.ceil(x.duration/60)),km:(x.distance/1000).toFixed(1),t:Date.now()};lv.line.setLatLngs(x.geometry.coordinates.map(c=>[c[1],c[0]]))}catch(e){lv.route=null}}
-    const h=lv.el.children[0],rt=fresh&&lv.route&&Date.now()-lv.route.t<45000?lv.route:null;
-    h.style.background=fresh?'#15803D':'#8a6d1d';
-    h.children[0].textContent=fresh?'Live location':`Last location ${age<120?age+' sec':Math.round(age/60)+' min'} ago`;
-    h.children[1].textContent=rt?`About ${rt.min} min · ${rt.km} km away`:fresh?'Rider is on the way':'Waiting for rider signal';
-    const c=lv.el.children[2];c.href='tel:+91'+String(d.p||'').replace(/\D/g,'');c.textContent=`📞 Call ${d.n||'rider'}`;
+    const bike=d&&d.lat?[d.lat,d.lng]:null,fresh=bike&&Date.now()-d.t<60000;
+    [['home',home,'🏠'],['store',store,'🏪'],['bike',bike,'🛵']].forEach(([n,p,e])=>{if(!p)return;if(lv.marks[n])lv.marks[n].setLatLng(p);else lv.marks[n]=L.marker(p,{icon:pin(e)}).addTo(lv.map)});
+    const pts=[home,store,bike].filter(Boolean),sig=String(pts.length);lv.map.invalidateSize();
+    if(pts.length&&lv.fit!==sig){lv.fit=sig;lv.map.fitBounds(pts,{padding:[40,40],maxZoom:16})}
+    if(home&&fresh&&Date.now()-lv.at>15000){lv.at=Date.now();
+      try{const x=(await(await fetch(`https://router.project-osrm.org/route/v1/driving/${d.lng},${d.lat};${home[1]},${home[0]}?overview=full&geometries=geojson`)).json()).routes[0];
+        lv.route={min:Math.max(1,Math.ceil(x.duration/60)),t:Date.now()};lv.line.setLatLngs(x.geometry.coordinates.map(c=>[c[1],c[0]]))}catch(e){lv.route=null}}
+    const h=lv.el.children[0],rt=fresh&&lv.route&&Date.now()-lv.route.t<45000;
+    h.children[0].textContent={Naya:'Order placed',Confirm:'Order confirmed',Out:'Order is on the way'}[o.status||'Naya']||'';
+    h.children[1].textContent=rt?`Arriving in about ${lv.route.min} min`:fresh?'Rider is on the way':job?'Waiting for rider location':o.status==='Confirm'?'Packing your order':o.status==='Out'?'Out for delivery':'Waiting for the store';
+    const r=job||(d&&d.n?d:null),card=lv.el.children[2];
+    card.innerHTML=(r?`<div style="border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;justify-content:space-between;align-items:center;gap:8px"><b>🛵 I'm ${esc(r.n)}, your delivery partner</b><a href="tel:+91${esc(String(r.p).replace(/\D/g,''))}" style="font-size:26px;text-decoration:none">📞</a></div>`:'')+`<div class="note">Pay ₹${esc(Math.round(o.total))} on delivery${home?'':' · Your location was not added, so your home is not on the map'}</div>`;
   }catch(e){}finally{lvBusy=false}
 }
 setInterval(liveTick,5000);
