@@ -319,7 +319,17 @@ async function renderShops(){
   box.innerHTML=`<div class="card" style="padding:12px"><b>➕ Nayi dukaan</b><label>Dukaan ka naam</label><input id="sn"><label>Dukaandaar ka email</label><input id="se" type="email" autocomplete="off"><label>Password (8 ya zyada akshar)</label><input id="sp" autocomplete="off"><button class="btn" onclick="addShop()">Add aur Approve</button></div>
   <button class="btn ghost" onclick="renderShops()">↻ Refresh</button>`+SH.map((s,i)=>`<div class="card" style="padding:12px"><b>${esc(s.p.name||s.id)}</b> <button class="btn ${s.on?'':'ghost'}" onclick="shopOn('${esc(s.id)}',${!s.on})">${s.on?'Approved (block karo)':'Blocked (approve karo)'}</button>
   <div>${esc(s.p.phone||'')} ${esc(s.p.address||'')} · ${s.p.open?'Khuli':'Band'} · ${Object.keys(s.st).length} saman</div>
-  <input placeholder="🔍 Saman dhoondho" oninput="shopItemsList(${i},this.value)"><button class="btn ghost" onclick="shopItemsList(${i},'')">Saman dekho</button> <button class="btn ghost" onclick="testOrder(${i})">Test order</button><div id="si${i}"></div></div>`).join('');
+  <input placeholder="🔍 Saman dhoondho" oninput="shopItemsList(${i},this.value)"><button class="btn ghost" onclick="shopItemsList(${i},'')">Saman dekho</button> <button class="btn ghost" onclick="testOrder(${i})">Test order</button> <button class="btn ghost" onclick="editShop(${i})">✏️ Details badlo</button><div id="si${i}"></div></div>`).join('');
+}
+function editShop(i){
+  const p=SH[i].p,f=(k,l,v)=>`<label>${l}</label><input id="e${k}${i}" value="${esc(v)}">`;
+  $('#si'+i).innerHTML=f('name','Dukaan ka naam',p.name)+f('phone','Phone',p.phone)+f('address','Address',p.address)+f('pincode','Pincode',p.pincode)+f('loc','Location (Google Maps se: 28.60,76.98)',p.lat?p.lat+','+p.lng:'')+`<button class="btn" onclick="saveShop(${i})">Save karo</button>`;
+}
+async function saveShop(i){
+  const s=SH[i],v=k=>$('#e'+k+i).value.trim(),[lat,lng]=v('loc').split(',').map(Number);
+  if(!v('name')||!/^\d{10}$/.test(v('phone'))||!/^\d{6}$/.test(v('pincode'))||!(Math.abs(lat)<=90&&Math.abs(lng)<=180&&lat&&lng))return toast('Naam, 10 digit phone, pincode aur location sahi bharo');
+  const p={...s.p,name:v('name').slice(0,60),phone:v('phone'),address:v('address').slice(0,200),pincode:v('pincode'),lat,lng,locked:true};
+  try{await dbSet(`shops/${s.id}/profile`,p);toast('Save ho gaya');renderShops()}catch(e){toast('Save nahi hua')}
 }
 function shopItemsList(i,q){
   const s=SH[i],l=Object.entries(s.st).filter(([k,x])=>(x.name+' '+x.unit).toLowerCase().includes(q.toLowerCase())).sort((a,b)=>(b[0][0]==='x')-(a[0][0]==='x'));

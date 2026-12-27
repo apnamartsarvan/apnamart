@@ -796,7 +796,7 @@ async function placeOrder(){
 
 
 /* ---------- My Orders (history on this phone) ---------- */
-const HSTAT={Naya:'Order placed',Out:'Out for delivery',Confirm:'Confirmed',Delivered:'Delivered',Cancel:'Cancelled'};
+const HSTAT={Naya:'Order placed',Out:'Out for delivery',Confirm:'✅ Shop accepted',Delivered:'Delivered',Cancel:'Cancelled'};
 const fdt=t=>{const d=new Date(t);return d.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})+', '+d.toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit',hour12:true}).toUpperCase()};
 const fdl=t=>{const d=new Date(t);return d.toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' at '+d.toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit',hour12:true}).toUpperCase()};
 const ago=t=>{const m=Math.floor((Date.now()-new Date(t))/60000);if(m<1)return 'just now';if(m<60)return m+' min ago';const h=Math.floor(m/60);if(h<24)return h+' hr ago';const d=Math.floor(h/24);return d===1?'yesterday':d+' days ago'};
@@ -820,7 +820,7 @@ function steps(st){
   return '<div style="margin:14px 0">'+[['🧾','Order placed'],['✅','Order accepted'],['🛵','Out for delivery'],['🎉','Delivered']].map(([ic,t],n)=>`<div style="display:flex;gap:12px;align-items:center;padding:8px 0;opacity:${n<=at?1:.4}"><span style="width:36px;height:36px;border-radius:50%;background:${n<=at?'#16a34a':'#8884'};color:#fff;display:flex;align-items:center;justify-content:center">${n<=at?'✓':ic}</span><b>${t}</b>${n===at&&at<3?'<small>● Live</small>':''}</div>`).join('')+'</div>';
 }
 function tellCust(o){
-  const t={Confirm:'Your order is accepted',Out:'Your order is out for delivery',Delivered:'Your order is delivered',Cancel:'Your order was cancelled'}[o.status];if(!t)return;
+  const t={Confirm:'The shop accepted your order',Out:'Your order is out for delivery',Delivered:'Your order is delivered',Cancel:'Your order was cancelled'}[o.status];if(!t)return;
   toast(t);try{new Audio('alarm2.mp3').play().catch(()=>{})}catch(e){}
   try{navigator.vibrate&&navigator.vibrate(300);if(window.Notification&&Notification.permission==='granted'&&navigator.serviceWorker)navigator.serviceWorker.ready.then(r=>r.showNotification(t,{body:'Order #'+o.id}))}catch(e){}
 }
@@ -857,6 +857,7 @@ async function liveTick(){
   const o=getHist().find(x=>x.id===trk);if(!o||o.status==='Delivered'||o.status==='Cancel')return;
   lvBusy=true;
   try{
+    await refreshHistStatus();
     await loadLeaf();
     const k=o.skey||o.key,[d,job,sp]=await Promise.all([fj('live/'+k),fj('jobs/'+k),o.shop?fj(`shops/${o.shop}/profile`):null]),host=$('#histIn .hd2');
     if(!host||trk!==o.id)return;
@@ -875,7 +876,7 @@ async function liveTick(){
       try{const x=(await(await fetch(`https://router.project-osrm.org/route/v1/driving/${d.lng},${d.lat};${home[1]},${home[0]}?overview=full&geometries=geojson`)).json()).routes[0];
         lv.route={min:Math.max(1,Math.ceil(x.duration/60)),t:Date.now()};lv.line.setLatLngs(x.geometry.coordinates.map(c=>[c[1],c[0]]))}catch(e){lv.route=null}}
     const h=lv.el.children[0],rt=fresh&&lv.route&&Date.now()-lv.route.t<45000;
-    h.children[0].textContent={Naya:'Order placed',Confirm:'Order confirmed',Out:'Order is on the way'}[o.status||'Naya']||'';
+    h.children[0].textContent={Naya:'Order placed',Confirm:'✅ '+(o.shopName||'Shop')+' accepted your order',Out:'Order is on the way'}[o.status||'Naya']||'';
     h.children[1].textContent=rt?`Arriving in about ${lv.route.min} min`:fresh?'Rider is on the way':job?'Waiting for rider location':o.status==='Confirm'?'Packing your order':o.status==='Out'?'Out for delivery':'Waiting for the store';
     const r=job||(d&&d.n?d:null),card=lv.el.children[2];
     card.innerHTML=(r?`<div style="border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;justify-content:space-between;align-items:center;gap:8px"><b>🛵 I'm ${esc(r.n)}, your delivery partner</b><a href="tel:+91${esc(String(r.p).replace(/\D/g,''))}" style="font-size:26px;text-decoration:none">📞</a></div>`:'')+`<div class="note">Pay ₹${esc(Math.round(o.total))} on delivery${home?'':' · Your location was not added, so your home is not on the map'}</div>`;
@@ -889,7 +890,7 @@ function reorder(i){
 }
 async function refreshHistStatus(){
   if(!FB)return;const h=getHist();let ch=false;
-  await Promise.all(h.slice(0,10).filter(o=>o.key&&o.status!=='Delivered'&&o.status!=='Cancel').map(async o=>{
+  await Promise.all(h.slice(0,10).filter(o=>(o.key||o.skey)&&o.status!=='Delivered'&&o.status!=='Cancel').map(async o=>{
     try{const r=await fetch(`${FB}/${o.shop?`shops/${o.shop}/orders/${o.skey}`:`orders/${o.key}`}/status.json`);if(r.ok){let st=await r.json();if(o.shop)st={Accepted:'Confirm',Rejected:'Cancel'}[st]||st;if(st&&st!==o.status){o.status=st;ch=true;tellCust(o)}}}catch(e){}}));
   if(ch){LS.set('jd_hist',h);const n=h.findIndex(o=>o.id===trk);if(n>=0&&$('#hist').classList.contains('show'))histDetail(n);if($('#hist').classList.contains('show')&&$('#histIn').querySelector('.hc'))renderHist()}
 }

@@ -17,8 +17,17 @@ button.g{background:#eef3f0;color:#17251d;box-shadow:none}button.on{background:#
 .m{font-size:12px;color:#5d6f64;word-break:break-all}
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;justify-content:center;background:#fff;padding:10px 10px calc(10px + env(safe-area-inset-bottom,0px))}
 nav button{flex:1;max-width:160px;padding:11px 2px;font-size:12px}select,textarea{width:100%;padding:11px;border:1.5px solid #cfdad3;border-radius:10px;font:inherit}
-#t{position:fixed;left:16px;right:16px;bottom:90px;background:#111;color:#fff;padding:12px;border-radius:10px;display:none;text-align:center;z-index:9}
-</style></head><body><main><div style="color:#ffc400;font-size:12px;padding-top:env(safe-area-inset-top,0px)">Version 8</div><h1 id="h">ApnaMart Partner</h1><div id="v"></div></main><nav id="n" hidden></nav><button id="al" hidden style="position:fixed;left:12px;right:12px;bottom:90px;z-index:8">🔔 Tap to turn on order alarm</button><div id="t"></div>
+#t{position:fixed;left:16px;right:16px;bottom:90px;background:#111;color:#fff;padding:12px;border-radius:10px;display:none;text-align:center;z-index:100}
+
+body{background:#f3f5f9;color:#101828}main{padding:12px 14px 96px}h1,h2{font-family:Manrope,system-ui,sans-serif;font-weight:800}
+h1{color:#101828;font-size:22px}.c{border:1px solid #e6e9ef;box-shadow:0 4px 14px #10182810;border-radius:18px}
+button{box-shadow:none;background:#0f7a45;color:#fff}button.g{background:#eef1f6;color:#101828}
+.hero{background:linear-gradient(135deg,#0b5d37,#16a35a);color:#fff;border-radius:22px;padding:20px;margin-bottom:12px}.hero b{display:block;font-size:36px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}.tiles div{background:#fff;border:1px solid #e6e9ef;border-radius:16px;padding:14px}.tiles b{display:block;font-size:22px}.tiles small{color:#667085}
+.line{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eef1f6}
+nav{gap:2px;border-top:1px solid #e6e9ef;padding-left:6px;padding-right:6px}nav button,nav button.g{background:none;color:#667085}nav button:not(.g){background:#e7f6ee;color:#0b5d37}
+nav button::before{display:block;font-size:20px}nav button:nth-child(1)::before{content:"🏠"}nav button:nth-child(2)::before{content:"📦"}nav button:nth-child(3)::before{content:"🧾"}nav button:nth-child(4)::before{content:"🛒"}nav button:nth-child(5)::before{content:"🏪"}
+</style></head><body><main><div style="color:#ffc400;font-size:12px;padding-top:env(safe-area-inset-top,0px)">Version 11</div><h1 id="h">ApnaMart Partner</h1><div id="v"></div></main><nav id="n" hidden></nav><button id="al" hidden style="position:fixed;left:12px;right:12px;bottom:90px;z-index:8">🔔 Tap to turn on order alarm</button><div id="t"></div>
 <script>
 const KEY='AIzaSyDb7cnP2sPTiWxYkYg9kJh5geHIGCcsHu0',FB='https://jagdamba-store-55388-default-rtdb.asia-southeast1.firebasedatabase.app',AU='https://identitytoolkit.googleapis.com/v1/accounts';
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -74,7 +83,7 @@ async function loadTune(){if(asked||!ac)return;asked=true;try{const r=await fetc
 addEventListener('pointerdown',()=>setTimeout(loadTune));
 function beep(){navigator.vibrate&&navigator.vibrate([500,200,500]);if(!ac)return;ac.resume();loadTune();
  if(tune){if(!playing){playing=ac.createBufferSource();playing.buffer=tune;playing.connect(ac.destination);playing.onended=()=>playing=null;playing.start()}return}[0,.3,.6,.9].forEach((d,i)=>{const o=ac.createOscillator();o.type='square';o.frequency.value=i%2?760:1040;o.connect(ac.destination);o.start(ac.currentTime+d);o.stop(ac.currentTime+d+.25)})}
-setInterval(()=>{const on=!!sid&&!$('#n').hidden;$('#al').hidden=!on||!!ac;if(on&&seen&&seen.size&&Date.now()<ringTill)beep();else if(playing){playing.stop();playing=null}},3000);
+setInterval(()=>{const on=!!sid&&!$('#n').hidden;$('#al').hidden=!on||!!ac;if(on&&seen&&seen.size)beep();else if(playing){playing.stop();playing=null}},3000);
 addEventListener('pointerdown',()=>{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})});
 async function load(){const id=sid,o=await db(`shops/${id}/orders`)||{};if(id!==sid)return;
  ords=Object.entries(o).map(([k,v])=>({...v,k})).sort((x,y)=>String(y.time).localeCompare(String(x.time)));
@@ -87,15 +96,16 @@ const rs=n=>'₹'+Math.round(n).toLocaleString('en-IN'),sum=a=>a.reduce((t,x)=>t
 async function home(){$('#v').innerHTML='<div class="c">Loading…</div>';try{await load()}catch(e){$('#v').innerHTML='<div class="c">Could not load. Tap Home again.</div>';return}if(tab==='home')drawHome()}
 function drawHome(){
  const now=new Date(),done=ords.filter(x=>x.status==='Delivered'),today=done.filter(x=>new Date(x.time).toDateString()===now.toDateString()),month=done.filter(x=>{const d=new Date(x.time);return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear()});
- const st=Object.values(shop.stock),phones={};done.forEach(x=>phones[x.phone]=(phones[x.phone]||0)+1);const m=sum(month);
- $('#v').innerHTML=`<div class="r" style="margin:0 0 10px">${box(ords.filter(x=>x.status==='Naya').length,'New orders')}${box(ords.filter(x=>['Accepted','Out'].includes(x.status)).length,'To deliver')}${box(rs(sum(today)),'Today’s sales ('+today.length+' delivered)')}${box(rs(m),'This month’s sales')}${box(rs(m*.05),'ApnaMart commission 5%')}${box(rs(m*.95),'You keep this month')}${box(done.length,'All delivered orders')}${box(Object.values(phones).filter(n=>n>1).length+' / '+Object.keys(phones).length,'Repeat / all customers')}${box(st.filter(x=>x.inStock&&x.qty<=5).length,'Low stock (5 or less)')}${box(st.filter(x=>!x.inStock).length,'Out of stock')}</div>
- <div class="c"><button onclick="go('orders')">See orders</button> <button class="g" onclick="beep()">Test alert sound</button></div>`}
+ const st=Object.values(shop.stock),phones={};done.forEach(x=>phones[x.phone]=(phones[x.phone]||0)+1);const m=sum(month),rf=month.reduce((a,x)=>a+riderCost(x.k),0);
+ $('#v').innerHTML=`<div class="hero">Aaj ki sales<b>${rs(sum(today))}</b>${today.length} order deliver<br>Aapke paas (commission aur rider kat kar): ${rs(sum(today)*.95-today.reduce((a,x)=>a+riderCost(x.k),0))}</div>
+ <div class="tiles">${[[ords.filter(x=>x.status==='Naya').length,'🔔 Naye order'],[ords.filter(x=>['Accepted','Out'].includes(x.status)).length,'🛵 Deliver karne hain'],[done.length,'✅ Kul delivered'],[Object.values(phones).filter(n=>n>1).length+' / '+Object.keys(phones).length,'👥 Repeat / kul customer'],[st.filter(x=>x.inStock&&x.qty<=5).length,'⚠️ Kam stock'],[st.filter(x=>!x.inStock).length,'⛔ Stock khatam']].map(([v,l])=>`<div><b>${v}</b><small>${l}</small></div>`).join('')}</div>
+ <div class="c"><h2>Is mahine ka hisaab</h2>${[['Sales',rs(m)],['ApnaMart commission 5%','− '+rs(m*.05)],['Rider ka paisa','− '+rs(rf)],['<b>Aapke paas</b>','<b>'+rs(m*.95-rf)+'</b>']].map(([a,b])=>`<div class="line"><span>${a}</span><span>${b}</span></div>`).join('')}<div class="r"><button class="f" onclick="go('orders')">Orders dekho</button></div></div>`}
 async function orders(){$('#v').innerHTML='<div class="c">Loading orders…</div>';try{await load()}catch(e){$('#v').innerHTML='<div class="c">Could not load orders. Tap Orders again.</div>';return}if(tab==='orders')draw()}
 function draw(){
  const G={new:['Naya'],accepted:['Accepted'],out:['Out']},today=ords.filter(x=>new Date(x.time).toDateString()===new Date().toDateString());
  const btn=(x,v,l,c='')=>`<button class="${c}" onclick="setStatus('${esc(x.k)}','${v}')">${l}</button>`,ph=x=>String(x.phone).replace(/\D/g,'').slice(-10);
  $('#v').innerHTML=`<div class="r" style="margin:0 0 10px">${box(ords.filter(x=>x.status==='Naya').length,'New orders')}${box(today.length,'Orders today')}${box(rs(sum(today.filter(x=>x.status==='Delivered'))),'Sales today')}</div><div class="r" style="margin:0 0 10px">${Object.keys(G).map(g=>`<button class="f ${g===view?'':'g'}" onclick="view='${g}';draw()">${{new:'New',accepted:'Accepted',out:'Out for delivery'}[g]} (${ords.filter(x=>G[g].includes(x.status)).length})</button>`).join('')}</div>`+
- (ords.filter(x=>G[view].includes(x.status)).map(x=>card(x,`${x.status==='Naya'?btn(x,'Accepted','Accept','on')+btn(x,'Rejected','Reject','off'):x.status==='Accepted'?btn(x,'Out','🙋 Khud deliver karunga'):btn(x,'Delivered','Delivered','on')}${x.status==='Naya'?'':riderBox(x)}<a href="tel:${ph(x)}">Call</a><a href="https://wa.me/91${ph(x)}">WhatsApp</a>`)).join('')||'<div class="c">No orders here.</div>')}
+ (ords.filter(x=>G[view].includes(x.status)).map(x=>card(x,`${x.status==='Naya'?btn(x,'Accepted','Accept','on')+btn(x,'Rejected','Reject','off'):busy(x)?'':x.status==='Accepted'?btn(x,'Out','🙋 Khud deliver karunga'):btn(x,'Delivered','Delivered','on')}${x.status==='Naya'?'':riderBox(x)}<a href="tel:${ph(x)}">Call</a><a href="https://wa.me/91${ph(x)}">WhatsApp</a>`)).join('')||'<div class="c">No orders here.</div>')}
 function card(x,actions=''){return `<div class="c"><b>${esc(x.name)} · ₹${esc(x.total)}</b><div class="m">#${esc(x.id)} · ${new Date(x.time).toLocaleString('en-IN')} · ${esc(x.status==='Naya'?'New':x.status)}</div><p>${Object.values(x.items||{}).map(i=>`${esc(i.n)} × ${esc(i.q)}`).join('<br>')}</p><div>${esc(x.addr)}</div><div class="r">${actions}</div></div>`}
 async function hist(){$('#v').innerHTML='<div class="c">Loading…</div>';try{await load()}catch(e){$('#v').innerHTML='<div class="c">Could not load. Tap History again.</div>';return}if(tab==='hist')drawHist()}
 function drawHist(){
@@ -108,44 +118,52 @@ const RIDER_BASE=10,RIDER_PER_KM=7;
 var ringTill=0;
 const rdGet=k=>{try{return JSON.parse(localStorage.getItem('am_rd_'+k))}catch(e){return null}};
 let rdSt={},rdBusy=false;
+const rdPut=(k,r)=>localStorage.setItem('am_rd_'+k,JSON.stringify(r));
+const riderCost=k=>{const r=rdGet(k);return r&&r.used?+r.fee||0:0};
+const busy=x=>{const r=rdGet(x.k);return !!(r&&r.codes&&!r.self)};
 function riderBox(x){
- const r=rdGet(x.k),s=rdSt[x.k]||{};
- if(!r||!r.codes)return x.status==='Delivered'||x.status==='Rejected'?'':`<button onclick="callRider('${x.k}')">🛵 Rider bulao</button>`;
- const t=s.done?'🎉 Deliver ho gaya':s.n?`✅ ${esc(s.n)} ne order le liya <a href="tel:${esc(s.p)}">📞</a>`:s.no?'❌ Sab rider ne chhod diya':'⏳ Rider ke accept ka intezaar';
- return `<div style="width:100%">${t}<br>${r.km} km · Rider ₹${r.fee} · Aapke paas ₹${Math.round(x.total-(s.no?0:r.fee))}</div>${!s.n&&!s.done&&x.status!=='Delivered'?`<button onclick="callRider('${x.k}')">Dobara bulao</button>`:''}`;
+ const r=rdGet(x.k),s=(r&&r.s)||{};
+ if(!r||!r.codes)return x.status==='Accepted'?`<button onclick="callRider('${x.k}')">🛵 Rider bulao</button>`:'';
+ if(r.self)return '';
+ const sum=`<br>${r.km} km · Rider ₹${r.fee} · Rider ke baad aapke ₹${Math.round(x.total-r.fee)}`;
+ if(r.used)return `<div style="width:100%">${s.done?'🎉 Rider ne deliver kar diya':`🔒 ${esc(s.n)} order le gaya <a href="tel:${esc(s.p)}">📞</a>`}${sum}<br><b>Aapke hisaab se ₹${r.fee} kata</b></div>`;
+ const again=s.no||Date.now()-(r.at||0)>300000;
+ return `<div style="width:100%">${s.no?'❌ Sab rider ne chhod diya':'🔒 Rider ke accept ka intezaar'}${sum}</div>${again?`<button onclick="callRider('${x.k}')">Dobara rider bulao</button>`:''}`;
 }
+function kmStraight(a,b,c,d){const R=Math.PI/180,h=Math.sin((c-a)*R/2)**2+Math.cos(a*R)*Math.cos(c*R)*Math.sin((d-b)*R/2)**2;return 12742*Math.asin(Math.sqrt(h))}
 async function callRider(k){
  if(rdBusy)return;const x=ords.find(o=>o.k===k);if(!x)return;rdBusy=true;
  try{
   const all=Object.keys(await db('riderList')||{}),codes=[];
   await Promise.all(all.map(async c=>{const [ok,on]=await Promise.all([db(`riderOk/${c}`),db(`riders/${c}/online`)]);if(ok===true&&on&&Date.now()-on<120000)codes.push(c)}));
   if(!codes.length){toast('Abhi koi rider online nahi hai');return}
-  const p=shop.profile,m=/q=(-?[\d.]+),(-?[\d.]+)/.exec(x.loc||'');let km=0;
-  if(m&&p.lat&&p.lng){try{const j=await(await fetch(`https://router.project-osrm.org/route/v1/driving/${p.lng},${p.lat};${m[2]},${m[1]}?overview=false`)).json();km=j.routes[0].distance/1000}catch(e){}}
-  if(!km)km=+prompt('Doori nahi nikli. Kitne km hai?')||0;
-  if(km<=0)return;
+  const p=shop.profile,m=/q=(-?[\d.]+),(-?[\d.]+)/.exec(x.loc||'');
+  if(!p.lat||!p.lng){toast('Pehle Shop tab mein dukaan ki location save karo');go('shop');return}
+  let km=3;
+  if(m){try{const j=await(await fetch(`https://router.project-osrm.org/route/v1/driving/${p.lng},${p.lat};${m[2]},${m[1]}?overview=false`)).json();km=j.routes[0].distance/1000}catch(e){toast('Map se doori nahi mili, dobara try karo');return}}
+  km=Math.max(1,km);
   km=Math.round(km*10)/10;const fee=Math.round(RIDER_BASE+RIDER_PER_KM*km);
-  if(!confirm(`${km} km: rider ko ₹${fee}, aapke paas ₹${Math.round(x.total-fee)}. Rider bulayein?`))return;
+  if(!confirm(`${m?'':'Customer ki location nahi hai, 3 km maana hai. '}${km} km: rider ko ₹${fee}, aapke paas ₹${Math.round(x.total-fee)}. Rider bulayein?`))return;
   const o={k,id:x.id||k,n:x.name,p:x.phone,a:x.addr||'',g:x.loc||'',t:x.total,pay:x.pay,fee,km,shop:p.name||'Shop',from:(p.name||'Shop')+', '+(p.address||''),st:'new'};
   await Promise.all(codes.map(c=>db(`riders/${c}/offers/${k}`,'PUT',o)));
-  localStorage.setItem('am_rd_'+k,JSON.stringify({km,fee,codes}));delete rdSt[k];toast(codes.length+' rider ko order bhej diya');draw();
+  localStorage.setItem('am_rd_'+k,JSON.stringify({km,fee,codes,at:Date.now()}));delete rdSt[k];toast(codes.length+' rider ko order bhej diya');draw();
  }catch(e){toast('Rider ko nahi gaya. Internet aur Firebase rules check karo')}finally{rdBusy=false}
 }
 setInterval(async()=>{if(!sid||typeof ords==='undefined')return;let ch=false;
- for(const x of ords){const r=rdGet(x.k);if(!r||!r.codes||!['Accepted','Out'].includes(x.status))continue;
+ for(const x of ords){const r=rdGet(x.k);if(!r||!r.codes||r.self||!['Accepted','Out'].includes(x.status))continue;
   try{const j=await db(`jobs/${x.k}`),st=await Promise.all(r.codes.map(c=>db(`riders/${c}/offers/${x.k}/st`)));
-   const s={n:j&&j.n,p:j&&j.p,done:st.includes('done'),no:!j&&st.every(v=>v==='rejected')};
-   if(JSON.stringify(s)!==JSON.stringify(rdSt[x.k])){rdSt[x.k]=s;ch=true}
+   const n={n:j&&j.n,p:j&&j.p,done:st.includes('done'),no:!j&&st.every(v=>v==='rejected')};
+   if(JSON.stringify(n)!==JSON.stringify(r.s)){r.s=n;if(j)r.used=true;rdPut(x.k,r);ch=true}
    const put=async v=>{await db(`shops/${sid}/orders/${x.k}/status`,'PUT',v);x.status=v;ch=true};
-   if(j&&x.status==='Accepted')await put('Out');if(s.done&&x.status==='Out')await put('Delivered');
+   if(j&&x.status==='Accepted')await put('Out');if(n.done&&x.status==='Out')await put('Delivered');
   }catch(e){}}
- if(ch&&tab==='orders')draw()},6000);
-async function setStatus(k,v){if(v==='Rejected'&&!confirm('Reject this order?'))return;await db(`shops/${sid}/orders/${k}/status`,'PUT',v);
+ if(ch&&tab==='orders')draw()},5000);
+async function setStatus(k,v){if(playing){playing.stop();playing=null}if(v==='Rejected'&&!confirm('Reject this order?'))return;await db(`shops/${sid}/orders/${k}/status`,'PUT',v);
  if(v==='Accepted')for(const i of Object.values((ords.find(x=>x.k===k)||{}).items||{})){const key=String(i.k||'').replace(`m_${sid}_`,'').replace('#','__'),s=shop.stock[key];if(s){const n=Math.max(0,s.qty-i.q);await save(key,{qty:n,inStock:n>0})}}await orders()}
 
 function stock(){
  const cats=[...new Set(Object.values(shop.stock).map(x=>x.cat).filter(Boolean))];
- $('#v').innerHTML=`<div class="c"><input id="q" placeholder="Search my items" value="${esc(q)}" oninput="q=this.value;window.list()"><div class="r"><select onchange="only=this.value;window.list()"><option value="">All items</option><option value="!out">Out of stock</option><option value="!photo">Added without own photo</option>${cats.map(c=>`<option ${c===only?'selected':''}>${esc(c)}</option>`).join('')}</select></div><div class="r"><button class="f" onclick="picker()">+ From catalogue</button><button class="f" onclick="form()">+ New product</button></div></div><div id="l"></div>`;only='';list()}
+ $('#v').innerHTML=`<div class="c"><button onclick="scan()">📷 Scan se product add karo</button></div><div class="c"><input id="q" placeholder="Search my items" value="${esc(q)}" oninput="q=this.value;window.list()"><div class="r"><select onchange="only=this.value;window.list()"><option value="">All items</option><option value="!out">Out of stock</option><option value="!photo">Added without own photo</option>${cats.map(c=>`<option ${c===only?'selected':''}>${esc(c)}</option>`).join('')}</select></div><div class="r"><button class="f" onclick="picker()">+ From catalogue</button><button class="f" onclick="form()">+ New product</button></div></div><div id="l"></div>`;only='';list()}
 function list(){
  const a=Object.entries(shop.stock).filter(([k,s])=>(s.name+' '+s.unit).toLowerCase().includes(q.toLowerCase())&&(!only||(only==='!out'?!s.inStock:only==='!photo'?!s.hi:s.cat===only)));
  $('#l').innerHTML=a.map(([k,s])=>{const K=`'${esc(k)}'`,off=s.mrp>s.price?Math.round((1-s.price/s.mrp)*100):0;return `<div class="c"><div class="r" style="margin:0"><img class="im" alt="" data-s="${esc(k)}"><div class="f"><b>${esc(s.name)}</b><div class="m">${esc(s.unit)} ${esc(s.cat)}${off?` · MRP ₹${+s.mrp} · ${off}% off`:''}</div><div class="m">${esc(s.desc)}</div></div><button class="${s.inStock?'on':'off'}" onclick="toggle(${K})">${s.inStock?'In stock':'Out'}</button></div>
@@ -167,17 +185,48 @@ function photo(k){const i=document.createElement('input');i.type='file';i.accept
   await db(`shops/${sid}/images/${k}`,'PUT',d);await save(k,{hi:1});shop.stock[k].src=d;list();toast('Photo saved')}catch(e){toast('Photo not saved. Try another photo.')}};i.click()}
 
 async function picker(){await catalogue();tab='pick';
- $('#v').innerHTML=`<div class="c"><h2>Add items</h2><input placeholder="Search atta, oil, dal…" oninput="found(this.value)"><div class="r"><button onclick="form()">+ New product</button><button class="g" onclick="go('stock')">Done</button></div></div><div id="l"></div>`;found('')}
+ $('#v').innerHTML=`<div class="c"><h2>Add items</h2><button onclick="scan()">📷 Scan se product add karo</button><input placeholder="Search atta, oil, dal…" oninput="found(this.value)"><div class="r"><button onclick="form()">+ New product</button><button class="g" onclick="go('stock')">Done</button></div></div><div id="l"></div>`;found('')}
 function found(t){$('#l').innerHTML=cat.map((c,i)=>[c,i]).filter(([c])=>!shop.stock[c.k]&&(c.name+' '+c.unit).toLowerCase().includes(t.toLowerCase())).slice(0,40).map(([c,i])=>`<div class="c"><b>${esc(c.name)}</b> <span class="m">${esc(c.unit)}</span><div class="r"><input class="f" id="p${i}" type="number" aria-label="Price" value="${c.price}"><input class="f" id="q${i}" type="number" placeholder="Quantity"><button onclick="add(${i})">Add</button></div></div>`).join('')||'<div class="c">Nothing to add.</div>'}
 async function form(k){
- await catalogue();tab='pick';const s=shop.stock[k]||{},own=!k||k[0]==='x',f=(id,l,v,t='text',x='')=>`<label>${l}</label><input id="${id}" type="${t}" value="${esc(v)}" ${x}>`;
- $('#v').innerHTML=`<div class="c"><h2>${k?'Edit item':'New product'}</h2>${f('nn','Product name',s.name,'text',own?'':'disabled')}${f('nu','Pack size (1 kg, 500 ml)',s.unit,'text',own?'':'disabled')}${f('nc','Category',s.cat,'text','list="cl"')}<datalist id="cl">${[...new Set(cat.map(c=>c.cat))].map(c=>`<option>${esc(c)}</option>`).join('')}</datalist>${f('nt','Tag line',s.desc)}${f('np','Selling price ₹',s.price,'number')}${f('nm','MRP ₹ (for discount)',s.mrp||'','number')}${f('nq','Quantity',s.qty,'number')}${f('ni','Minimum order quantity',s.min||1,'number')}<div class="r"><button class="f" onclick="saveItem('${esc(k||'')}')">Save</button><button class="g" onclick="go('stock')">Cancel</button></div></div>`}
+ await catalogue();tab='pick';const s=shop.stock[k]||(!k&&pre)||{},own=!k||k[0]==='x',f=(id,l,v,t='text',x='')=>`<label>${l}</label><input id="${id}" type="${t}" value="${esc(v)}" ${x}>`;
+ $('#v').innerHTML=`<div class="c"><h2>${k?'Edit item':'New product'}</h2>${!k&&pre?`<div class="m">Code: ${esc(pre.bar)}</div>${pre.img?`<img src="${pre.img}" alt="" style="max-width:140px;display:block">`:''}<label>${pre.img?'Photo badalni ho to':'Product ki photo lo'}</label><input type="file" accept="image/*" capture="environment" onchange="preShot(this)">`:''}${f('nn','Product name',s.name,'text',own?'':'disabled')}${f('nu','Pack size (1 kg, 500 ml)',s.unit,'text',own?'':'disabled')}${f('nc','Category',s.cat,'text','list="cl"')}<datalist id="cl">${[...new Set(cat.map(c=>c.cat))].map(c=>`<option>${esc(c)}</option>`).join('')}</datalist>${f('nt','Tag line',s.desc)}${f('np','Selling price ₹',s.price,'number')}${f('nm','MRP ₹ (for discount)',s.mrp||'','number')}${f('nq','Quantity',s.qty,'number')}${f('ni','Minimum order quantity',s.min||1,'number')}<div class="r"><button class="f" onclick="saveItem('${esc(k||'')}')">Save</button><button class="g" onclick="go('stock')">Cancel</button></div></div>`}
+let pre=null,cam=null;
+async function small(file){const b=await createImageBitmap(file),r=Math.min(1,400/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*r;c.height=b.height*r;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(b,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.7)}
+async function preShot(i){try{pre.img=await small(i.files[0]);toast('Photo lag gayi')}catch(e){toast('Dusri photo try karo')}}
+function stopScan(){if(cam){cam.getTracks().forEach(t=>t.stop());cam=null}const o=$('#scan');if(o)o.remove()}
+async function scan(){
+ pre=null;stopScan();
+ const o=document.createElement('div');o.id='scan';o.style.cssText='position:fixed;inset:0;z-index:99;background:#000;color:#fff;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:16px;text-align:center;overflow:auto';
+ o.innerHTML='<div id="sm">Camera khul raha hai…</div><video autoplay playsinline muted style="width:100%;max-height:45vh"></video><label style="background:#1a73e8;color:#fff;border-radius:12px;padding:14px;font-weight:700">📸 Barcode ki photo kheencho<input type="file" accept="image/*" capture="environment" onchange="shotCode(this)" hidden></label><button class="g" onclick="typeCode()">Number khud likho</button><button onclick="stopScan()">Band karo</button>';
+ document.body.appendChild(o);const say=t=>o.querySelector('#sm').textContent=t,v=o.querySelector('video');
+ const off=t=>{v.style.display='none';say(t)};
+ if(location.protocol!=='https:')return off('Aapne downloaded file kholi hai, isme live camera aur location nahi chalte. GitHub wala link kholo, ya neeche photo kheencho.');
+ if(!('BarcodeDetector' in window))return off('Is browser mein scan nahi chalta. Chrome use karo ya number likho.');
+ try{const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});if(!o.isConnected){st.getTracks().forEach(t=>t.stop());return}
+  cam=st;v.srcObject=st;await v.play().catch(()=>{});say('Barcode / QR ko camera ke saamne rakho');const d=new BarcodeDetector();
+  while(o.isConnected){await new Promise(r=>setTimeout(r,300));let c=[];try{c=await d.detect(v)}catch(e){}if(c.length&&o.isConnected){navigator.vibrate&&navigator.vibrate(100);return found2(c[0].rawValue)}}
+ }catch(e){off('Camera ki permission band hai. Address bar ke icon → Permissions → Camera → Allow. Ya neeche photo kheencho.')}
+}
+async function shotCode(i){
+ try{const c=await new BarcodeDetector().detect(await createImageBitmap(i.files[0]));if(c.length)return found2(c[0].rawValue);toast('Code nahi padha gaya, paas se saaf photo lo')}catch(e){toast('Photo se scan nahi hua, number likho')}
+ i.value='';
+}
+function typeCode(){const c=prompt('Barcode ke neeche likha number');if(c)found2(c)}
+async function found2(raw){
+ stopScan();const bar=String(raw).replace(/[^\w-]/g,'').slice(0,60);if(!bar)return;
+ const old=Object.entries(shop.stock).find(([k,s])=>s.bar===bar);if(old){toast('Ye pehle se stock mein hai');return form(old[0])}
+ toast('Product dhoondh rahe hain…');const p={bar,name:'',unit:'',img:''};
+ try{const j=await(await fetch(`https://world.openfoodfacts.org/api/v2/product/${bar}.json?fields=product_name,quantity,image_front_url`)).json(),x=j.product||{};
+  p.name=x.product_name||'';p.unit=x.quantity||'';
+  if(x.image_front_url)p.img=await small(await(await fetch(x.image_front_url)).blob())}catch(e){}
+ pre=p;await form();if(!p.name)toast('List mein nahi mila: naam aur photo daalo');
+}
 async function saveItem(k){
  const v=id=>$('#'+id).value.trim(),price=+v('np'),qty=Math.floor(+v('nq'));
  if(!v('nn')||!(price>0&&price<=100000&&qty>=0&&qty<=100000))return toast('Enter name, price and quantity');
- const isNew=!k;k=k||'x'+Date.now().toString(36);
+ const isNew=!k,P=isNew?pre:null;k=k||'x'+Date.now().toString(36);
  const s={pid:k,...shop.stock[k],name:v('nn').slice(0,120),unit:v('nu').slice(0,30),cat:v('nc').slice(0,40),desc:v('nt').slice(0,120),price,mrp:+v('nm')||0,qty,min:Math.max(1,Math.floor(+v('ni'))||1),inStock:qty>0};
- const {src,...d}=s;await db(`shops/${sid}/stock/${k}`,'PUT',d);shop.stock[k]=s;if(isNew)q=s.name;toast(isNew?'Product added. You can add a photo now.':'Saved');go('stock')}
+ if(P)s.bar=P.bar;const {src,...d}=s;await db(`shops/${sid}/stock/${k}`,'PUT',d);shop.stock[k]=s;if(P){pre=null;if(P.img){try{await db(`shops/${sid}/images/${k}`,'PUT',P.img);await save(k,{hi:1});shop.stock[k].src=P.img}catch(e){toast('Photo save nahi hui')}}}if(isNew)q=s.name;toast(isNew?'Product added. You can add a photo now.':'Saved');go('stock')}
 async function add(i){const c=cat[i],price=+$('#p'+i).value,n=Math.floor(+$('#q'+i).value);
  if(!(price>0&&n>0))return toast('Enter price and quantity');
  const s=item({...c,price},n,true);await db(`shops/${sid}/stock/${c.k}`,'PUT',s);shop.stock[c.k]=s;$('#p'+i).closest('.c').remove();toast('Added')}
@@ -186,14 +235,19 @@ function profile(){const p=shop.profile,f=(k,l,t='text')=>`<label>${l}</label><i
  setTimeout(me);$('#v').innerHTML=`<div class="c"><h2>My profile</h2><div id="me" class="m">Loading…</div><div class="r"><button class="g" onclick="resetPw()">Change password</button></div></div><div class="c"><button class="${p.open?'on':'off'}" style="width:100%" onclick="openClose()">${p.open?'Shop is OPEN. Tap to close':'Shop is CLOSED. Tap to open'}</button></div>
  <div class="c">${f('name','Shop name')}${f('phone','Phone','tel')}${f('address','Address')}${f('pincode','Pincode','tel')}${f('from','Opens at','time')}${f('to','Closes at','time')}
  <label>Shop location</label><div class="m" id="loc">${p.lat?`Saved: ${+p.lat}, ${+p.lng}`:'Not set. Stand at your shop and tap below.'}</div><div class="r"><button class="g" onclick="gps()">Use current location</button></div>
- <div class="r"><button class="f" onclick="saveProfile()">Save shop details</button></div></div><div class="r"><button class="g" onclick="logout()">Log out</button></div>`}
+ <div class="r"><button class="f" onclick="saveProfile()">Save shop details</button></div></div><div class="r"><button class="g" onclick="logout()">Log out</button></div>`;
+ if(p.locked){$('#v').querySelectorAll('.c')[2].innerHTML=`<h2>🔒 Shop details</h2>${[['Naam',p.name],['Phone',p.phone],['Address',p.address],['Pincode',p.pincode],['Location',p.lat?'Saved ✅':'Nahi']].map(([a,b])=>`<div class="line"><span>${a}</span><b>${esc(b)}</b></div>`).join('')}<div class="m">Badalne ke liye ApnaMart se baat karo.</div>${f('from','Opens at','time')}${f('to','Closes at','time')}<div class="r"><button class="f" onclick="saveTimes()">Time save karo</button></div>`}}
+
 let email='';
 async function me(){try{const d=await post(AU+':lookup',{idToken:await token()});email=d.users[0].email}catch(e){}const el=$('#me');if(el)el.innerHTML=`Login email: ${esc(email)}<br>Shop ID: ${esc(sid)}`}
 async function resetPw(){if(!email)return toast('Try again in a moment');await post(AU+':sendOobCode',{requestType:'PASSWORD_RESET',email});toast('Password reset link sent to your email')}
+async function saveTimes(){try{for(const k of ['from','to']){const v=$('#f_'+k).value;await db(`shops/${sid}/profile/${k}`,'PUT',v);shop.profile[k]=v}toast('Saved')}catch(e){toast('Save nahi hua')}}
 async function openClose(){const open=!shop.profile.open;await db(`shops/${sid}/profile/open`,'PUT',open);shop.profile.open=open;go('shop')}
 function gps(){navigator.geolocation.getCurrentPosition(x=>{shop.profile.lat=+x.coords.latitude.toFixed(6);shop.profile.lng=+x.coords.longitude.toFixed(6);$('#loc').textContent='Location found. Now tap Save.'},()=>toast('Turn on location and allow permission'),{enableHighAccuracy:true,timeout:15000})}
 async function saveProfile(){const p={...shop.profile};['name','phone','address','pincode','from','to'].forEach(k=>p[k]=$('#f_'+k).value.trim());
  if(!p.name||!/^\d{6}$/.test(p.pincode))return toast('Enter shop name and 6-digit pincode');
+ if(!/^\d{10}$/.test(p.phone)||!p.address||!p.lat)return toast('10 digit phone, address aur location zaroori hai');
+ if(!confirm('Save ke baad naam, phone, address, pincode aur location aap badal nahi sakoge. Sab sahi hai?'))return;p.locked=true;
  await db(`shops/${sid}/profile`,'PUT',p);shop.profile=p;toast('Saved');go('shop')}
 rt?start():login();
 </script></body></html>
