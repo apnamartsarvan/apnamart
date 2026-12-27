@@ -187,15 +187,41 @@ const ST=['Naya','Confirm','Delivered','Cancel'];
 function safeLoc(u){u=String(u||'');return /^https:\/\/(maps\.google\.com|www\.google\.com\/maps|maps\.app\.goo\.gl|goo\.gl\/maps)[\/?]/i.test(u)?u:''}
 function cleanOrder(v,k){
   const its=Array.isArray(v.items)?v.items:(v.items&&typeof v.items==='object'?Object.values(v.items):[]);
-  return {_id:String(k),id:String(v.id==null?'':v.id).slice(0,40),time:String(v.time||''),name:String(v.name==null?'':v.name).slice(0,80),
+  return {_id:String(k),shop:/^[\w-]+$/.test(v.shop||'')?v.shop:'',skey:/^[\w-]+$/.test(v.skey||'')?v.skey:'',id:String(v.id==null?'':v.id).slice(0,40),time:String(v.time||''),name:String(v.name==null?'':v.name).slice(0,80),
     phone:String(v.phone||'').replace(/\D/g,'').slice(-10),addr:String(v.addr==null?'':v.addr).slice(0,400),loc:safeLoc(v.loc),
     total:Number(v.total)||0,when:String(v.when==null?'':v.when).slice(0,80),note:String(v.note==null?'':v.note).slice(0,300),
     pay:String(v.pay==null?'':v.pay).slice(0,20),coupon:String(v.coupon==null?'':v.coupon).slice(0,30),
     status:ST.includes(v.status)?v.status:'Naya',shopName:String(v.shopName||'').slice(0,80),pin:String(v.pin||'').slice(0,6),
     items:its.filter(x=>x&&typeof x==='object').map(x=>({n:String(x.n==null?'':x.n).slice(0,120),q:Number(x.q)||0,r:Number(x.r)||0,k:String(x.k||'')}))};
 }
+/* Dukaan aur rider ka status dashboard par lana */
+const FROM_SHOP={Naya:'Naya',Accepted:'Confirm',Out:'Out',Delivered:'Delivered',Rejected:'Cancel'};
+const TO_SHOP={Naya:'Naya',Confirm:'Accepted',Out:'Out',Delivered:'Delivered',Cancel:'Rejected'};
+async function fbPut(path,v,method='PUT'){const r=await fetch(await url(path),{method,body:JSON.stringify(v)});if(!r.ok)throw 0}
+async function riderDone(k){
+  const codes=Object.keys(await dbGet('riderList')||{});
+  const r=await Promise.all(codes.map(async c=>(await dbGet('riderOk/'+c))===true&&(await dbGet(`riders/${c}/offers/${k}/st`))==='done'));
+  return r.includes(true);
+}
+async function syncOrders(a){
+  const list=a.filter(o=>o.shop&&o.skey&&o.status!=='Delivered'&&o.status!=='Cancel');
+  await Promise.all(list.map(async o=>{
+    try{
+      const path=`shops/${o.shop}/orders/${o.skey}/status`;
+      const raw=await dbGet(path);
+      let s=FROM_SHOP[raw];if(!s)return;
+      try{
+        const [job,live]=await Promise.all([dbGet('jobs/'+o.skey),dbGet('live/'+o.skey)]);
+        if(job)o.rider=String(job.n||'').slice(0,60);
+        if(s==='Confirm'||s==='Out'){if(live&&live.done&&await riderDone(o.skey))s='Delivered';else if(job)s='Out'}
+      }catch(e){}
+      if(TO_SHOP[s]!==raw)await fbPut(path,TO_SHOP[s]);
+      if(s!==o.status){await fbPut('orders/'+o._id,{status:s},'PATCH');o.status=s}
+    }catch(e){}
+  }));
+}
 async function getOrders(){
-  if(FB){const r=await fetch(await url('orders'));if(!r.ok)throw 0;const d=await r.json()||{};return _oc=Object.entries(d).filter(([k,v])=>v&&typeof v==='object').map(([k,v])=>cleanOrder(v,k))}
+  if(FB){const r=await fetch(await url('orders'));if(!r.ok)throw 0;const d=await r.json()||{};const a=Object.entries(d).filter(([k,v])=>v&&typeof v==='object').map(([k,v])=>cleanOrder(v,k));await syncOrders(a);return _oc=a}
   return JSON.parse(localStorage.getItem('js3_orders')||'[]').map(o=>cleanOrder(o,o._id||o.id));
 }
 let _oc=[];
@@ -217,7 +243,10 @@ function offerWA(o,s){
 }
 async function setStatus(id,s){
   const o=_oc.find(x=>x._id===id)||(typeof hAll!=='undefined'?hAll.find(x=>x._id===id):null);
-  if(FB){const r=await fetch(await url('orders/'+id),{method:'PATCH',body:JSON.stringify({status:s})});if(!r.ok)throw 0}
+  if(FB){try{
+      if(o&&o.shop&&o.skey)await fbPut(`shops/${o.shop}/orders/${o.skey}/status`,TO_SHOP[s]);
+      await fbPut('orders/'+id,{status:s},'PATCH');
+    }catch(e){toast('Status save nahi hua');throw e}}
   else{const a=JSON.parse(localStorage.getItem('js3_orders')||'[]');
   a.forEach(x=>{if(x._id===id)x.status=s});localStorage.setItem('js3_orders',JSON.stringify(a))}
   if(o&&o.status!==s)offerWA(o,s);
@@ -410,7 +439,7 @@ async function renderOrders(){
     <div class="items">${(o.items||[]).map(x=>`<div><span>${esc(x.n)} × ${x.q}</span><b>${money(x.r*x.q)}</b></div>`).join('')}</div>
     <div class="gt"><span>Total</span><span>${money(o.total)}</span></div>
     ${o.addr?`<div class="note">📍 ${esc(o.addr)}</div>`:''}
-    <div class="meta">${missPill(o)}${o.shopName?`<span class="pill">🏪 ${esc(o.shopName)}</span>`:''}${o.pin?`<span class="pill">📮 ${esc(o.pin)}</span>`:''}<span class="pill">⏰ ${esc(o.when||'-')}</span><span class="pill">💳 ${esc(o.pay||'-')}</span>${o.coupon?`<span class="pill">🏷 ${esc(o.coupon)}</span>`:''}${o.note?`<span class="pill">📝 ${esc(o.note)}</span>`:''}</div>
+    <div class="meta">${missPill(o)}${o.shopName?`<span class="pill">🏪 ${esc(o.shopName)}</span>`:''}${o.rider?`<span class="pill">🛵 ${esc(o.rider)}</span>`:''}${o.pin?`<span class="pill">📮 ${esc(o.pin)}</span>`:''}<span class="pill">⏰ ${esc(o.when||'-')}</span><span class="pill">💳 ${esc(o.pay||'-')}</span>${o.coupon?`<span class="pill">🏷 ${esc(o.coupon)}</span>`:''}${o.note?`<span class="pill">📝 ${esc(o.note)}</span>`:''}</div>
     <div class="acts">
      <a class="btn sm" style="text-decoration:none" href="tel:+${phone91(o.phone)}">📞 Call</a>
      <a class="btn sm ok" style="text-decoration:none" href="https://wa.me/${phone91(o.phone)}?text=${encodeURIComponent('Hello '+o.name+', this is '+CFG.shop+' regarding your order '+o.id+' ('+money(o.total)+').')}">WhatsApp</a>
@@ -419,23 +448,54 @@ async function renderOrders(){
     </div></div>`).join(''):`<div class="empty"><b>📭</b>${ofilter==='Sab'?'Abhi koi order nahi aaya.':'Is status ka koi order nahi hai.'}</div>`)+
    (FB?'':'<div class="warn">⚠ Firebase set nahi hai, isliye orders sirf is phone ke browser me dikhenge.</div>');
 }
+let rdOpen='',rdPage='',RD={};
 async function renderRiders(){
   const el=$('#tabBody');el.innerHTML='<div class="card">Load ho raha hai…</div>';
-  let h='';
-  try{const l=await dbGet('riderList')||{};
-    for(const [c,r] of Object.entries(l)){
-      const [ok,d]=await Promise.all([dbGet('riderOk/'+c),dbGet('riders/'+c)]);
-      const H=Object.values((d&&d.hist)||{}),done=H.filter(x=>x.st==='done'),no=H.filter(x=>x.st==='rejected'),sum=(a,f)=>Math.round(a.reduce((s,x)=>s+(+x[f]||0),0)*10)/10;
-      const today=done.filter(x=>new Date(x.at).toDateString()===new Date().toDateString()),on=d&&d.online&&Date.now()-d.online<120000;
-      h+=`<div class="card"><b>${esc(r.n)}</b> · ${esc(r.p)} ${on?'🟢 Online':'⚪ Offline'}<div class="note">${ok===true?'✅ Approved':ok===false?'❌ Reject':'⏳ Approval baaki'}</div>
-      <div>Aaj: ${today.length} order · ${money(sum(today,'fee'))}<br>Kul kamai: <b>${money(sum(done,'fee'))}</b><br>Deliver kiye: ${done.length} (${sum(done,'km')} km)<br>Chhode: ${no.length} (${sum(no,'km')} km)</div>
-      <details><summary>Poori history</summary>${H.sort((a,b)=>b.at-a.at).map(x=>`<div class="note">${x.st==='done'?'✅':'❌ Chhoda'} #${esc(x.id)} · ${esc(x.shop)} · ${esc(x.km)} km · ${money(x.fee)} · ${new Date(x.at).toLocaleString('en-IN')}</div>`).join('')}</details>
-      <div class="acts"><button class="btn sm ok" onclick="okRider('${esc(c)}',true)">Approve</button><button class="btn sm ghost" onclick="okRider('${esc(c)}',false)">Reject</button></div></div>`;
-    }
-  }catch(e){h='<div class="warn">Riders load nahi hue. Naye Firebase rules Publish karo.</div>'}
-  if(tab==='riders')el.innerHTML=h||'<div class="card">Abhi koi rider register nahi hua.</div>';
+  try{const l=await dbGet('riderList')||{};RD={};
+    await Promise.all(Object.entries(l).map(async([c,r])=>{const [ok,x,k,f]=await Promise.all([dbGet('riderOk/'+c),dbGet('riders/'+c),dbGet('riderKyc/'+c).catch(()=>null),dbGet('riderInfo/'+c).catch(()=>null)]);RD[c]={...r,ok,d:x||{},kyc:k,info:f||{}}}));
+  }catch(e){el.innerHTML='<div class="warn">Riders load nahi hue. Naye Firebase rules Publish karo.</div>';return}
+  drawRiders();
 }
+function drawRiders(){
+  if(tab!=='riders')return;
+  const el=$('#tabBody'),badge=r=>r.ok===true?'✅ Complete (Approved)':r.ok===false?'❌ Rejected':'⏳ Approval baaki',pic=r=>/^data:image\/jpeg;base64,[\w+\/=]+$/.test(r.d.photo||'')?`<img src="${r.d.photo}" alt="" style="width:56px;height:56px;border-radius:50%;float:right">`:'';
+  const r=RD[rdOpen];
+  if(!r){el.innerHTML=Object.entries(RD).map(([c,r])=>`<div class="card" onclick="rdOpen='${esc(c)}';drawRiders()">${pic(r)}<b>${esc(r.n)}</b><div class="note">${esc(r.p)}<br>${badge(r)} ›</div></div>`).join('')||'<div class="card">Abhi koi rider nahi.</div>';return}
+  const H=Object.values(r.d.hist||{}).sort((a,b)=>b.at-a.at),done=H.filter(x=>x.st==='done'),no=H.filter(x=>x.st==='rejected'),sum=(a,f)=>Math.round(a.reduce((s,x)=>s+(+x[f]||0),0)*10)/10,today=done.filter(x=>new Date(x.at).toDateString()===new Date().toDateString()),c=rdOpen;
+  const T=r.d.time||{},hm=m=>`${Math.floor(m/60)}h ${m%60}m`,back=(p,t)=>`<button class="btn ghost" onclick="rdPage='${p}';drawRiders()">${t}</button>`;
+  if(rdPage){const a=rdPage==='no'?no:done;
+    el.innerHTML=back('','← '+esc(r.n))+(rdPage==='time'?Object.entries(T).sort().reverse().map(([k,m])=>`<div class="card"><b>${hm(+m||0)}</b><div class="note">${esc(k)}</div></div>`).join(''):a.map(x=>`<div class="card"><b>#${esc(x.id)}</b><div class="note">${esc(x.shop)} · ${esc(x.km)} km · ${money(x.fee)} · ${new Date(x.at).toLocaleString('en-IN')}</div></div>`).join(''))||'';return}
+  const n=done.length+no.length,open=(p,t)=>`<div class="card" onclick="rdPage='${p}';drawRiders()"><b>${t}</b> ›</div>`,same=Object.values(RD).filter(x=>x.p===r.p).length>1;
+  el.innerHTML=`<button class="btn ghost" onclick="rdOpen='';rdPage='';drawRiders()">← Sab riders</button>
+  <div class="card">${pic(r)}<b>${esc(r.n)}</b><div class="note">${esc(r.p)} · ID AM-${esc(c.slice(0,6).toUpperCase())} · ${r.d.online&&Date.now()-r.d.online<120000?'🟢 Online':'⚪ Offline'}<br>${badge(r)}${same?'<br>⚠️ Is number ki ek se zyada ID hain':''}</div>
+  <div class="acts">${r.ok===true?'':`<button class="btn sm ok" onclick="okRider('${esc(c)}',true)">Approve</button>`}${r.ok===false?'':`<button class="btn sm ghost" onclick="okRider('${esc(c)}',false)">Reject</button>`}<button class="btn sm ghost" onclick="delRider('${esc(c)}')">🗑 Hatao</button></div></div>
+  ${extra(c,r)}
+  <div class="card"><div style="width:130px;height:130px;border-radius:50%;margin:auto;background:${n?`conic-gradient(#15803D ${done.length/n*360}deg,#f59e0b 0)`:'#eee'}"></div></div>
+  ${open('done','🟢 Deliver kiye: '+done.length)}${open('no','🟠 Reject kiye: '+no.length)}${open('done','Kul kamai: '+money(sum(done,'fee'))+' (aaj '+money(sum(today,'fee'))+')')}${open('time','Online time: '+hm(Object.values(T).reduce((a,b)=>a+(+b||0),0)))}`;
+}
+const KL={dob:'Date of birth',city:'City',alt:'Alternate mobile',aadhaar:'Aadhaar (last 4)',pan:'PAN (last 4)',vtype:'Vehicle type',vno:'Vehicle number',rc:'RC number',dl:'Licence number',dlx:'Licence expiry',ins:'Insurance number',insv:'Insurance company',nom:'Nominee',rel:'Relation'};
+let SL=null;
+function extra(c,r){
+  if(!SL){SL={};dbGet('shopList').then(async l=>{for(const id of Object.keys(l||{}))SL[id]=((await dbGet(`shops/${id}/profile`))||{}).name||id;drawRiders()});}
+  const a=r.info.assets||{};
+  return `<div class="card"><b>Details</b>${r.kyc?Object.entries(KL).map(([k,l])=>`<div class="note">${l}: <b>${esc(r.kyc[k]||'-')}</b></div>`).join(''):'<div class="note">Rider ne abhi details nahi bheji.</div>'}</div>
+  <div class="card"><b>Store</b><select onchange="riderSet('${esc(c)}','store',this.value||null)"><option value="">Koi bhi store</option>${Object.entries(SL).map(([id,n])=>`<option value="${esc(id)}" ${r.info.store===id?'selected':''}>${esc(n)}</option>`).join('')}</select>
+  ${[['bag','Bag'],['tshirt','T-shirt'],['helmet','Helmet']].map(([k,l])=>`<label style="display:flex;gap:8px"><input type="checkbox" style="width:auto" ${a[k]?'checked':''} onchange="riderSet('${esc(c)}','assets/${k}',this.checked)">${l} de diya</label>`).join('')}
+  <button class="btn ghost" onclick="resetPin('${esc(c)}')">🔒 Naya PIN do</button></div>`}
+async function riderSet(c,k,v){try{await dbSet(`riderInfo/${c}/${k}`,v);toast('Save ho gaya');renderRiders()}catch(e){toast('Nahi hua. Naye rules Publish karo')}}
+async function resetPin(c){const r=RD[c];const pin=prompt('Pehle phone karke pakka karo ki yahi rider hai. Naya 6 digit PIN:');if(!/^\d{6}$/.test(pin||''))return;
+  try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(r.p+':'+pin)),h=Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('');
+    await dbSet('riderAuth/'+h,c);if(/^[0-9a-f]{64}$/.test(r.d.auth||'')&&r.d.auth!==h)await dbSet('riderAuth/'+r.d.auth,null);await dbSet(`riders/${c}/auth`,h);await dbSet('riderPhone/'+r.p,true);toast('Naya PIN ban gaya, rider ko batao');renderRiders()}catch(e){toast('PIN nahi badla')}}
 async function okRider(c,v){if(!/^[0-9a-f]{32}$/.test(c))return;try{await dbSet('riderOk/'+c,v);toast(v?'Approve ho gaya':'Reject ho gaya')}catch(e){toast('Nahi hua')}renderRiders()}
+async function delRider(c){
+  const r=RD[c];if(!r||!/^[0-9a-f]{32}$/.test(c)||!confirm(r.n+' ko poori tarah hatayein? History bhi mit jayegi.'))return;
+  try{const other=Object.entries(RD).some(([k,x])=>k!==c&&x.p===r.p);
+    if(/^[0-9a-f]{64}$/.test(r.d.auth||''))await dbSet('riderAuth/'+r.d.auth,null);
+    if(!other&&/^\d{10}$/.test(r.p))await dbSet('riderPhone/'+r.p,null);
+    for(const p of ['riderKyc/','riderInfo/','riderOk/','riderList/','riders/'])await dbSet(p+c,null);
+    rdOpen='';toast('Rider hata diya')}catch(e){toast('Nahi hua. Naye rules Publish karo')}
+  renderRiders();
+}
 function renderItems(){
   const e=products.find(p=>p.id===editId)||{sec:SECS[0],min:1,name:'',cat:'',price:'',unit:'piece',desc:'',stock:true,img:''};
   $('#tabBody').innerHTML=`<div id="bulkBox"></div><div class="card"><h2 style="margin:0;font-size:20px">${editId?'Saman badlo':'Naya saman jodo'}</h2>${editId?`<div class="warn" style="margin:8px 0">✏️ Badal rahe ho: <b>${esc(e.name)}</b> · Pack <b>${esc(e.unit)}</b> · Rate <b>₹${esc(e.price)}</b>${e.mrp?` · MRP <b>₹${esc(e.mrp)}</b>`:''}</div>`:''}

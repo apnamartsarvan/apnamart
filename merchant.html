@@ -27,7 +27,7 @@ button{box-shadow:none;background:#0f7a45;color:#fff}button.g{background:#eef1f6
 .line{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eef1f6}
 nav{gap:2px;border-top:1px solid #e6e9ef;padding-left:6px;padding-right:6px}nav button,nav button.g{background:none;color:#667085}nav button:not(.g){background:#e7f6ee;color:#0b5d37}
 nav button::before{display:block;font-size:20px}nav button:nth-child(1)::before{content:"🏠"}nav button:nth-child(2)::before{content:"📦"}nav button:nth-child(3)::before{content:"🧾"}nav button:nth-child(4)::before{content:"🛒"}nav button:nth-child(5)::before{content:"🏪"}
-</style></head><body><main><div style="color:#ffc400;font-size:12px;padding-top:env(safe-area-inset-top,0px)">Version 11</div><h1 id="h">ApnaMart Partner</h1><div id="v"></div></main><nav id="n" hidden></nav><button id="al" hidden style="position:fixed;left:12px;right:12px;bottom:90px;z-index:8">🔔 Tap to turn on order alarm</button><div id="t"></div>
+</style></head><body><main><div style="color:#ffc400;font-size:12px;padding-top:env(safe-area-inset-top,0px)">Version 13</div><h1 id="h">ApnaMart Partner</h1><div id="v"></div></main><nav id="n" hidden></nav><button id="al" hidden style="position:fixed;left:12px;right:12px;bottom:90px;z-index:8">🔔 Tap to turn on order alarm</button><div id="t"></div>
 <script>
 const KEY='AIzaSyDb7cnP2sPTiWxYkYg9kJh5geHIGCcsHu0',FB='https://jagdamba-store-55388-default-rtdb.asia-southeast1.firebasedatabase.app',AU='https://identitytoolkit.googleapis.com/v1/accounts';
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -135,16 +135,16 @@ async function callRider(k){
  if(rdBusy)return;const x=ords.find(o=>o.k===k);if(!x)return;rdBusy=true;
  try{
   const all=Object.keys(await db('riderList')||{}),codes=[];
-  await Promise.all(all.map(async c=>{const [ok,on]=await Promise.all([db(`riderOk/${c}`),db(`riders/${c}/online`)]);if(ok===true&&on&&Date.now()-on<120000)codes.push(c)}));
+  await Promise.all(all.map(async c=>{const [ok,on,st]=await Promise.all([db(`riderOk/${c}`),db(`riders/${c}/online`),db(`riderInfo/${c}/store`).catch(()=>null)]);if((!st||st===sid)&&ok===true&&on&&Date.now()-on<120000)codes.push(c)}));
   if(!codes.length){toast('Abhi koi rider online nahi hai');return}
   const p=shop.profile,m=/q=(-?[\d.]+),(-?[\d.]+)/.exec(x.loc||'');
   if(!p.lat||!p.lng){toast('Pehle Shop tab mein dukaan ki location save karo');go('shop');return}
   let km=3;
-  if(m){try{const j=await(await fetch(`https://router.project-osrm.org/route/v1/driving/${p.lng},${p.lat};${m[2]},${m[1]}?overview=false`)).json();km=j.routes[0].distance/1000}catch(e){toast('Map se doori nahi mili, dobara try karo');return}}
+  if(m){try{const j=await(await fetch(`https://router.project-osrm.org/route/v1/driving/${p.lng},${p.lat};${m[2]},${m[1]}?overview=false`)).json();km=j.routes[0].distance/1000}catch(e){km=1.3*kmStraight(+p.lat,+p.lng,+m[1],+m[2])}}
   km=Math.max(1,km);
   km=Math.round(km*10)/10;const fee=Math.round(RIDER_BASE+RIDER_PER_KM*km);
   if(!confirm(`${m?'':'Customer ki location nahi hai, 3 km maana hai. '}${km} km: rider ko ₹${fee}, aapke paas ₹${Math.round(x.total-fee)}. Rider bulayein?`))return;
-  const o={k,id:x.id||k,n:x.name,p:x.phone,a:x.addr||'',g:x.loc||'',t:x.total,pay:x.pay,fee,km,shop:p.name||'Shop',from:(p.name||'Shop')+', '+(p.address||''),st:'new'};
+  const o={slat:+p.lat,slng:+p.lng,k,id:x.id||k,n:x.name,p:x.phone,a:x.addr||'',g:x.loc||'',t:x.total,pay:x.pay,fee,km,shop:p.name||'Shop',from:(p.name||'Shop')+', '+(p.address||''),st:'new'};
   await Promise.all(codes.map(c=>db(`riders/${c}/offers/${k}`,'PUT',o)));
   localStorage.setItem('am_rd_'+k,JSON.stringify({km,fee,codes,at:Date.now()}));delete rdSt[k];toast(codes.length+' rider ko order bhej diya');draw();
  }catch(e){toast('Rider ko nahi gaya. Internet aur Firebase rules check karo')}finally{rdBusy=false}

@@ -1,12 +1,22 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>ApnaMart Rider</title>
-<style>*{box-sizing:border-box}body{margin:0 auto;max-width:460px;background:#1e2939;color:#111;font:16px/1.45 system-ui,sans-serif;padding-bottom:90px}
-header{position:sticky;top:0;background:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center}
-.sw{border:0;border-radius:99px;padding:10px 18px;font:700 15px system-ui;color:#fff;background:#8a93a3}.sw.on{background:#059652}
-main{padding:14px}.c{background:#fff;border-radius:16px;padding:16px;margin-bottom:12px}.g{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;text-align:center}.g b{display:block;font-size:22px}small{color:#667}
-.b{display:block;width:100%;border:0;border-radius:12px;padding:14px;margin-top:8px;text-align:center;text-decoration:none;font:700 16px system-ui;background:#eef0f4;color:#111}.ok{background:#059652;color:#fff}.no{background:#B42318;color:#fff}
-nav{position:fixed;bottom:0;left:0;right:0;max-width:460px;margin:auto;background:#fff;display:flex;padding-bottom:env(safe-area-inset-bottom,0px)}nav button{flex:1;border:0;background:none;padding:10px 0;font:600 12px system-ui;color:#667}nav button.on{color:#d81b60}nav span{display:block;font-size:22px}</style></head><body>
-<header><div><b id="nm">ApnaMart Rider</b><br><small id="st">Offline</small></div><button id="sw" class="sw">Duty OFF</button></header>
+<style>*{box-sizing:border-box}body{margin:0 auto;max-width:460px;background:#F2FBEF;color:#0d2416;font:16px/1.45 system-ui,sans-serif;padding-bottom:90px}
+header{position:sticky;top:0;z-index:3;background:#062A14;color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center}header small{color:#a7d9b5}
+.sw{border:0;border-radius:99px;padding:11px 18px;font:700 15px system-ui;color:#fff;background:#6b7a70}.sw.on{background:#16a34a}
+main{padding:14px}.c{background:#fff;border:1px solid #d5ead8;border-radius:18px;padding:16px;margin-bottom:12px}small{color:#56705e}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:10px}.g .c{margin:0;text-align:left;font:inherit;color:inherit}.g b{display:block;font-size:24px}.g{margin-bottom:12px}
+.b{display:block;width:100%;border:0;border-radius:14px;padding:14px;margin-top:8px;text-align:center;text-decoration:none;font:700 16px system-ui;background:#e4f3e6;color:#062A14}.ok{background:#15803D;color:#fff}.no{background:#fff;color:#B42318;border:1px solid #B42318}
+input.b{background:#eef6ee;font-weight:500}
+.offer{background:#062A14;color:#fff;text-align:center}.offer small{color:#a7d9b5}.ring{width:120px;height:120px;border-radius:50%;margin:4px auto 10px;display:grid;place-items:center}.ring i{width:100px;height:100px;border-radius:50%;background:#062A14;display:grid;place-items:center;font:700 30px system-ui;font-style:normal}
+.two{display:grid;grid-template-columns:1fr 1fr;border:1px solid #2c5a3d;border-radius:12px;margin:10px 0;padding:8px}
+.sl{position:relative;margin-top:10px;background:#15803D;border-radius:99px;height:58px}.sl span{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-weight:700}
+.sl input{position:relative;width:100%;height:58px;margin:0;background:none;-webkit-appearance:none;padding:0 4px}.sl input::-webkit-slider-thumb{-webkit-appearance:none;width:50px;height:50px;border-radius:50%;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2315803D' stroke-width='3'%3E%3Cpath d='M6 6l6 6-6 6M13 6l6 6-6 6'/%3E%3C/svg%3E") center/26px no-repeat}
+.pie{width:150px;height:150px;border-radius:50%;margin:0 auto 12px}.av{width:90px;height:90px;border-radius:50%;object-fit:cover;background:#e4f3e6;display:grid;place-items:center;margin:auto;font-size:40px}
+nav{position:fixed;bottom:0;left:0;right:0;max-width:460px;margin:auto;background:#062A14;display:flex;padding-bottom:env(safe-area-inset-bottom,0px)}nav button{flex:1;border:0;background:none;padding:10px 0;font:600 12px system-ui;color:#8fbf9d}nav button.on{color:#4ade80}nav span{display:block;font-size:22px}.row{display:flex;align-items:center;gap:14px;width:100%;border:0;border-bottom:1px solid #d5ead8;background:#fff;padding:16px;font:600 17px system-ui;color:#0d2416;text-align:left}.row i{font-style:normal;font-size:22px}.row em{margin-left:auto;font-style:normal}
+.day{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;font:700 17px system-ui}
+#spl{position:fixed;inset:0;z-index:20;background:linear-gradient(#16a34a,#062A14);color:#fff;display:grid;place-content:center;text-align:center;font:700 30px system-ui}#spl i{font-size:110px;font-style:normal}
+.hl{position:relative;z-index:8;box-shadow:0 0 0 4px #4ade80,0 0 0 2000px #000a}nav.hl{position:fixed}#tour{position:fixed;left:14px;right:14px;top:38%;z-index:12;max-width:430px;margin:auto}</style></head><body>
+<div id="spl"><div><i>🛵</i><br>ApnaMart<br><small style="color:#bbf7d0">Delivery Partner</small></div></div><header><div><b id="nm">ApnaMart Rider</b><br><small id="st">Offline</small></div><button id="sw" class="sw">Duty OFF</button></header>
 <div id="map" style="display:none;position:relative;height:250px;margin:14px 14px 0;border-radius:16px;overflow:hidden;background:#fff"><iframe id="mf" title="Customer location" style="border:0;width:100%;height:100%"></iframe><a id="ml" target="_blank" rel="noopener" style="position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:10px;text-decoration:none"><span style="background:#1a73e8;color:#fff;font-weight:700;border-radius:99px;padding:10px 16px">🧭 Google Maps mein raasta kholo</span></a></div>
 <main id="m"></main><nav id="nv"></nav>
 <script>
@@ -29,14 +39,54 @@ async function duty(){
   if(on){ses.push({on:t,off:t});awake()}else{const s=ses[ses.length-1];if(s)s.off=t;offers=[];if(lock)lock.release().catch(()=>{})}
   set('ses',ses=ses.slice(-200));ring();draw();try{await api(`riders/${me.c}/online`,'PUT',on?t:null)}catch(e){msg='Server se jud nahi paye';draw()}tick();
 }
-function gps(){if(!cur)return;const k=cur.k;navigator.geolocation.getCurrentPosition(async p=>{if(!cur||cur.k!==k)return;
+let closing='',days={},page='',drag=false,pos=null;
+const dkey=t=>[t.getFullYear(),t.getMonth()+1,t.getDate()].map(x=>String(x).padStart(2,'0')).join('-');
+const mins=t=>{const a=new Date(t).setHours(0,0,0,0),b=a+864e5;return Math.floor(ses.reduce((s,x)=>s+Math.max(0,Math.min(x.off,b)-Math.max(x.on,a)),0)/60000)};
+const hrs=m=>`${Math.floor(m/60)}h ${m%60}m`;
+function gps(){if(!cur||closing===cur.k)return;const k=cur.k;navigator.geolocation.getCurrentPosition(async p=>{pos=p.coords;if(!cur||cur.k!==k||closing===k)return;
   try{await api('live/'+k,'PUT',{lat:p.coords.latitude,lng:p.coords.longitude,t:{'.sv':'timestamp'},n:me.n,p:me.p});msg='✅ Live location ja rahi hai '+hm(Date.now())}catch(e){msg='❌ Location nahi gayi. Internet/Rules check karo'}draw()},
   ()=>{msg='❌ GPS on karo aur Allow dabao';draw()},{enableHighAccuracy:true,timeout:10000,maximumAge:3000})}
 const al=new Audio('rider-alarm.mp3');al.loop=true;let ac=null;
 addEventListener('pointerdown',()=>{ac=ac||new AudioContext();ac.resume();if(al.paused&&!offers.length){al.muted=true;al.play().then(()=>{al.pause();al.muted=false}).catch(()=>{al.muted=false})}});
 async function check(){if(!me)return;try{await api('riderList/'+me.c,'PUT',{n:me.n,p:me.p,at:Date.now()})}catch(e){}try{ok=await api('riderOk/'+me.c)===true}catch(e){}}
-function reg(){const n=$('rn').value.trim(),p=$('rp').value.replace(/\D/g,'').slice(-10);if(!n||p.length!==10){alert('Naam aur 10 digit number daalo');return}
-  me={n,p,c:Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('')};set('me',me);check().then(draw)}
+const val=i=>$(i).value.trim(),phoneIn=()=>val('rp').replace(/\D/g,'').slice(-10);
+let mode=get('known',false)||Object.keys(localStorage).some(k=>k.startsWith('rd_acc_'))?'login':'reg',needPin=false,busy=false;
+async function hash(p,pin){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(p+':'+pin));return Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('')}
+async function savePin(p,pin){const h=await hash(p,pin);await api('riderAuth/'+h,'PUT',me.c);await api('riderPhone/'+p,'PUT',true);await api(`riders/${me.c}/auth`,'PUT',h)}
+async function submit(){
+  if(busy)return;const p=phoneIn(),pin=val('pin'),n=mode==='reg'?val('rn'):'';
+  if(p.length!==10||!/^\d{6}$/.test(pin)||(mode==='reg'&&!n)){alert('Naam, 10 digit number aur 6 digit PIN daalo');return}
+  if(!crypto.subtle){alert('App ko https wale link se kholo');return}
+  busy=true;
+  try{
+    if(mode==='reg'){
+      if(await api('riderPhone/'+p)){mode='login';alert('Ye number pehle se register hai. Log in karo.');draw();return}
+      me={n,p,c:Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('')};
+      await savePin(p,pin);hist=[];ses=[];
+    }else{
+      const c=await api('riderAuth/'+await hash(p,pin));
+      if(!c){alert('Number ya PIN galat hai');return}
+      const old=get('acc_'+p,null),d=await api('riders/'+c)||{};
+      me={n:(old&&old.me.c===c&&old.me.n)||d.name||'Rider',p,c};
+      hist=Object.entries(d.hist||{}).map(([k,x])=>({...x,k})).sort((a,b)=>b.at-a.at);
+      ses=old&&old.me.c===c?old.ses:[];
+    }
+    kyc={};set('kyc',kyc);set('me',me);set('known',true);set('hist',hist);set('ses',ses);needPin=false;
+    await api(`riders/${me.c}/name`,'PUT',me.n);await check();await restore();await loadMe();draw();
+  }catch(e){me=get('me',null);alert('Server se jud nahi paye, dobara try karo')}finally{busy=false}
+}
+async function loadMe(){if(!me)return;try{const d=await api('riders/'+me.c)||{};needPin=!d.auth;info=await api('riderInfo/'+me.c)||{};store=info.store?await api(`shops/${info.store}/profile`):null;me.photo=d.photo||'';days=d.time||{};set('me',me);if(!d.name)await api(`riders/${me.c}/name`,'PUT',me.n)}catch(e){}}
+async function setPin(){const pin=val('pin');if(!/^\d{6}$/.test(pin)){alert('6 digit PIN daalo');return}
+  try{if(await api('riderPhone/'+me.p)){alert('Is number ki doosri ID pehle se hai. Owner se purani ID hatwao.');return}await savePin(me.p,pin);needPin=false;alert('PIN ban gaya');draw()}catch(e){alert('Nahi hua, dobara try karo')}}
+function photo(f){if(!f)return;const im=new Image();im.onload=async()=>{const c=document.createElement('canvas');c.width=c.height=200;const m=Math.min(im.width,im.height);c.getContext('2d').drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,200,200);
+  const d=c.toDataURL('image/jpeg',.7);try{await api(`riders/${me.c}/photo`,'PUT',d);me.photo=d;set('me',me);draw()}catch(e){alert('Photo save nahi hui')}};im.src=URL.createObjectURL(f)}
+async function logout(){
+  if(cur){alert('Pehle chalu delivery poori karo');return}
+  if(!confirm(needPin?'PIN nahi bana hai, log out ke baad wapas nahi aa paoge. Log out karein?':'Log out karein?'))return;
+  if(on)await duty();
+  set('acc_'+me.p,{me,hist,ses});me=null;mode='login';ok=false;hist=[];ses=[];offers=[];msg='';seen='';days={};page='';kyc={};set('kyc',kyc);info={};store=null;
+  set('me',null);set('hist',hist);set('ses',ses);$('nm').textContent='ApnaMart Rider';tab='home';draw();
+}
 function ring(){
   if(!on||!offers.length||Date.now()>till){al.pause();al.currentTime=0;return}
   navigator.vibrate&&navigator.vibrate([500,200,500]);al.muted=false;
@@ -44,7 +94,7 @@ function ring(){
 }
 async function tick(){
   if(!me)return;if(!on){if(!ok){await check();if(ok)draw()}return}
-  await check();if(!ok){on=false;set('on',on);offers=[];ring();draw();return}const s=ses[ses.length-1];if(s){s.off=Date.now();set('ses',ses)}
+  await check();if(!ok){on=false;set('on',on);offers=[];ring();draw();return}const s=ses[ses.length-1];if(s){s.off=Date.now();set('ses',ses);const t=new Date();try{await api(`riders/${me.c}/time/${dkey(t)}`,'PUT',Math.max(days[dkey(t)]||0,mins(t)))}catch(e){}}
   gps();
   try{await api(`riders/${me.c}/online`,'PUT',{'.sv':'timestamp'});const o=await api(`riders/${me.c}/offers`)||{};
     offers=[];for(const x of Object.values(o).filter(x=>x&&x.st==='new')){const j=await api('jobs/'+x.k);if(!j||j.p===me.p)offers.push(x);else await api(`riders/${me.c}/offers/${x.k}/st`,'PUT','taken')}const ids=offers.map(x=>x.k).join();
@@ -53,44 +103,86 @@ async function tick(){
 }
 async function act(k,st){
   const o=cur&&cur.k===k?cur:offers.find(x=>x.k===k);if(!o)return;
-  if(st==='done'&&!confirm('Order customer ko de diya?'))return;
+  
   if(st==='rejected'&&!confirm('Ye order chhodna hai?'))return;
   if(st==='accepted'){try{await api('jobs/'+k,'PUT',{n:me.n,p:me.p})}catch(e){const j=await api('jobs/'+k).catch(()=>null);if(!j||j.p!==me.p){alert('Ye order nahi mila, shayad dusre rider ne le liya');return}}}
   try{if(st!=='accepted')await api(`riders/${me.c}/hist/${k}`,'PUT',{id:o.id,st,at:Date.now(),fee:o.fee,km:o.km||0,shop:o.shop||''});
-  await api(`riders/${me.c}/offers/${k}/st`,'PUT',st);if(st==='done')await api('live/'+k,'PUT',null)}catch(e){alert('Nahi hua. Internet check karke dobara dabao');return}
+  await api(`riders/${me.c}/offers/${k}/st`,'PUT',st);if(st==='done'){closing=k;await api('live/'+k,'PUT',{lat:0,lng:0,t:{'.sv':'timestamp'},done:true});msg=''}}catch(e){closing='';alert('Nahi hua. Internet check karke dobara dabao');return}
   offers=offers.filter(x=>x.k!==k);
   if(st==='accepted'){cur=o;tab='home';api(`riders/${me.c}/cur`,'PUT',o).catch(()=>{})}else{hist.unshift({...o,st,at:Date.now()});if(st==='done'){cur=null;api(`riders/${me.c}/cur`,'PUT',null).catch(()=>{})}}
   set('cur',cur);set('hist',hist=hist.slice(0,300));ring();draw();gps();
 }
 const stats=l=>({done:l.filter(x=>x.st==='done'),no:l.filter(x=>x.st==='rejected')});
 const sum=(l,f)=>l.reduce((s,x)=>s+(+x[f]||0),0);
-function card(o,active){const map=/^https:\/\/maps\.google\.com\//.test(o.g||'')?o.g:'https://maps.google.com/?q='+encodeURIComponent(o.a||'');
-  return `<div class="c"><small>${active?'CHALU DELIVERY':'NAYA ORDER'} #${esc(o.id)}</small><br>${o.from?'🏪 Uthana: '+esc(o.from)+'<br>':''}${o.km?'📏 '+esc(o.km)+' km<br>':''}<b>${esc(o.n)}</b><br>${esc(o.a)}<br>Order ${money(o.t)} (${esc(o.pay)}) · Aapki kamai <b>${money(o.fee)}</b>
-  ${active?`<a class="b" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(dest(o))}">🧭 Raasta (Google Maps)</a><a class="b" href="tel:${esc(o.p)}">📞 Customer ko call</a><button class="b ok" onclick="act('${esc(o.k)}','done')">✓ Delivery ho gayi</button>`
-  :`<button class="b ok" ${cur?'disabled':''} onclick="act('${esc(o.k)}','accepted')">${cur?'Pehle chalu delivery poori karo':'Accept karo'}</button><button class="b no" onclick="act('${esc(o.k)}','rejected')">Chhodo</button>`}</div>`}
+const away=o=>{if(!pos||!o.slat)return'';const R=Math.PI/180,h=Math.sin((o.slat-pos.latitude)*R/2)**2+Math.cos(pos.latitude*R)*Math.cos(o.slat*R)*Math.sin((o.slng-pos.longitude)*R/2)**2;return(12742*Math.asin(Math.sqrt(h))).toFixed(1)+' km'};
+const slide=(label,k,st)=>`<div class="sl"><span>${label}</span><input type="range" min="0" max="100" value="0" aria-label="${label}" onpointerdown="drag=true" onchange="drag=false;if(this.value>90)act('${k}','${st}');this.value=0"></div>`;
+function card(o,active){const k=esc(o.k);
+  if(!active){const left=Math.max(0,Math.ceil((till-Date.now())/1000));return `<div class="c offer"><div class="ring" style="background:conic-gradient(#4ade80 ${left*12}deg,#2c5a3d 0)"><i>${left||'🛵'}</i></div><b style="font-size:22px">Naya order!</b><div class="two"><div><small>Aapki kamai</small><br><b>${money(o.fee)}</b></div><div><small>Doori</small><br><b>${esc(o.km||'-')} km</b></div></div>${away(o)?`<small>Dukaan aap se ${away(o)} door</small><br>`:''}<b>${esc(o.from||o.shop)}</b><br><small>Drop: ${esc(o.a)}</small>${cur?'<p>Pehle chalu delivery poori karo</p>':slide('Accept karne ke liye khiskao',k,'accepted')}<button class="b no" onclick="act('${k}','rejected')">Chhodo</button></div>`}
+  return `<div class="c"><small>Chalu delivery #${esc(o.id)}</small><br>🏪 ${esc(o.from||o.shop)}<br><b>${esc(o.n)}</b><br>${esc(o.a)}<br>Order ${money(o.t)} (${esc(o.pay)}), kamai <b>${money(o.fee)}</b>
+  <a class="b" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(dest(o))}">🧭 Google Maps se raasta</a><a class="b" href="tel:${esc(o.p)}">📞 Customer ko call</a>${slide('Deliver ho gaya, khiskao',k,'done')}</div>`}
 const dest=o=>{const m=/q=(-?[\d.]+),(-?[\d.]+)/.exec(o.g||'');return m?m[1]+','+m[2]:o.a||''};
 function showMap(){const v=cur&&tab==='home';$('map').style.display=v?'block':'none';if(!v)return;const d=encodeURIComponent(dest(cur));
   if($('mf').dataset.d!==d){$('mf').dataset.d=d;$('mf').src=`https://maps.google.com/maps?q=${d}&z=16&output=embed`;$('ml').href=`https://www.google.com/maps/dir/?api=1&destination=${d}`}}
 async function restore(){if(!me)return;try{const c=await api(`riders/${me.c}/cur`);if(c){cur=c;set('cur',cur)}else if(cur)await api(`riders/${me.c}/cur`,'PUT',cur)}catch(e){}
   if(cur&&!on){on=true;set('on',on);const t=Date.now();ses.push({on:t,off:t});set('ses',ses);awake()}}
+let lang=get('lang',''),info={},store=null,kyc=get('kyc',{}),week=0,step=get('toured',false)?-1:0;
+const t=(en,hi)=>lang==='hi'?hi:en;
+const open_=p=>{page=p;draw();scrollTo(0,0)};
+const pic=()=>/^data:image\/jpeg;base64,[\w+\/=]+$/.test(me.photo||'')?`<img class="av" src="${me.photo}" alt="">`:'<div class="av">👤</div>';
+const rid=()=>'AM-'+esc(me.c.slice(0,6).toUpperCase());
+const row=x=>`<div class="c"><b>#${esc(x.id)} ${x.st==='done'?'✅':'❌'}</b><br><small>${new Date(x.at).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}, ${esc(x.shop)}, ${esc(x.km||0)} km</small>${x.st==='done'?`<br><b>${money(x.fee)}</b>`:''}</div>`;
+const item=(i,l,p)=>`<button class="row" onclick="open_('${p}')"><i>${i}</i>${l}<em>›</em></button>`;
+const line=(l,v)=>`<div class="row"><div><b>${esc(v||'-')}</b><br><small>${l}</small></div></div>`;
+const FIELDS=[['dob','Date of birth','date'],['city','City'],['alt','Alternate mobile'],['aadhaar','Aadhaar, last 4 digits'],['pan','PAN, last 4 characters'],['vtype','Vehicle type'],['vno','Vehicle number'],['rc','RC number'],['dl','Licence number'],['dlx','Licence expiry','date'],['ins','Insurance number'],['insv','Insurance company'],['nom','Nominee name'],['rel','Nominee relation']];
+const mapUrl=()=>store.lat?`https://www.google.com/maps/dir/?api=1&destination=${+store.lat},${+store.lng}`:`https://maps.google.com/?q=${encodeURIComponent(store.address||'')}`;
+const storeCard=()=>`<div class="c" id="storeCard"><b>🏪 ${t('Your store','आपका स्टोर')}</b><br>${store?`${esc(store.name)}<br><small>${esc(store.address)}</small><a class="b" target="_blank" rel="noopener" href="${mapUrl()}">${t('Directions','रास्ता')}</a>`:t('Owner has not set a store yet. You can get orders from any store.','अभी स्टोर तय नहीं है। किसी भी स्टोर का ऑर्डर आ सकता है।')}</div>`;
+function earnings(){const a=new Date();a.setHours(0,0,0,0);a.setDate(a.getDate()-((a.getDay()+6)%7)+week*7);const done=stats(hist).done;let h='',total=0;
+  for(let n=6;n>=0;n--){const d=new Date(a);d.setDate(a.getDate()+n);if(d>Date.now())continue;const k=dkey(d),v=sum(done.filter(x=>dkey(new Date(x.at))===k),'fee');total+=v;
+    const ago=Math.round((new Date().setHours(0,0,0,0)-d)/864e5),name=ago===0?t('Today','आज'):ago===1?t('Yesterday','कल'):d.toLocaleDateString('en-IN',{day:'numeric',month:'short'});
+    h+=`<button class="c day" onclick="open_('day:${k}')"><span>${name}<br><small>${d.toLocaleDateString(lang==='hi'?'hi-IN':'en-IN',{weekday:'long'})}</small></span><span>${money(v)}</span></button>`}
+  return `<div class="c day"><button class="sw" aria-label="Previous week" onclick="week--;draw()">‹</button><span style="text-align:center">${week?a.toLocaleDateString('en-IN',{day:'numeric',month:'short'}):t('This week','इस हफ्ते')}<br>${money(total)}</span><button class="sw" aria-label="Next week" ${week?'':'disabled'} onclick="week++;draw()">›</button></div>`+h}
+function sub(){const back=`<button class="b" onclick="open_('${page==='edit'?'details':''}')">← ${t('Back','वापस')}</button><br>`,A=stats(hist);
+  if(page.startsWith('day:'))return back+(hist.filter(x=>dkey(new Date(x.at))===page.slice(4)).map(row).join('')||`<div class="c">${t('No orders this day.','इस दिन कोई ऑर्डर नहीं।')}</div>`);
+  if(page==='orders'||page==='done'||page==='no')return back+((page==='orders'?hist:A[page]).map(row).join('')||`<div class="c">${t('No orders yet.','अभी कोई ऑर्डर नहीं।')}</div>`);
+  if(page==='time'){const d={...days};d[dkey(new Date())]=Math.max(d[dkey(new Date())]||0,mins(new Date()));return back+Object.entries(d).sort().reverse().map(([k,m])=>line(esc(k),hrs(m))).join('')}
+  if(page==='store')return back+storeCard();
+  if(page==='rate')return back+line(t('Base pay per order','हर ऑर्डर का'),'₹10')+line(t('Per km (store to customer)','हर किलोमीटर'),'₹7');
+  if(page==='assets')return back+[['bag','Delivery bag'],['tshirt','T-shirt'],['helmet','Helmet']].map(([k,l])=>line(l,(info.assets||{})[k]?t('Given','मिल गया'):t('Not given','नहीं मिला'))).join('');
+  if(page==='details')return back+line('Full name',me.n)+line('Mobile number',me.p)+line('Rider ID','AM-'+me.c.slice(0,6).toUpperCase())+FIELDS.map(([k,l])=>line(l,kyc[k])).join('')+(ok?`<div class="c">${t('Approved details are locked. Ask the owner to change them.','Approve के बाद बदलाव के लिए owner से बात करें।')}</div>`:`<button class="b ok" onclick="open_('edit')">${t('Fill details','जानकारी भरें')}</button>`);
+  if(page==='edit')return back+`<div class="c" id="kf">${FIELDS.map(([k,l,y])=>`<label>${l}<input id="k_${k}" class="b" type="${y||'text'}" maxlength="${k==='aadhaar'||k==='pan'?4:40}" value="${esc(kyc[k]||'')}"></label>`).join('')}<button class="b ok" onclick="saveKyc()">${t('Send for approval','Approval के लिए भेजें')}</button></div>`;
+  if(page==='pin')return back+(needPin?`<div class="c">${t('Set a 6 digit PIN. You can set it only once.','6 अंकों का PIN बनाएं। यह एक ही बार बनेगा।')}<input id="pin" class="b" type="password" inputmode="numeric" maxlength="6"><button class="b ok" onclick="setPin()">${t('Save PIN','PIN सेव करें')}</button></div>`:`<div class="c">✅ ${t('PIN is set.','PIN बन चुका है।')}<a class="b" href="${forgot(me.p)}">${t('Forgot PIN? Ask owner','PIN भूल गए? Owner से पूछें')}</a></div>`);
+  return ''}
+const forgot=p=>'https://wa.me/?text='+encodeURIComponent('ApnaMart rider PIN reset chahiye. Mobile: '+(p||''));
+async function saveKyc(){const d={};FIELDS.forEach(([k])=>d[k]=val('k_'+k).slice(0,40));d.aadhaar=d.aadhaar.slice(-4);d.pan=d.pan.slice(-4);
+  try{await api('riderKyc/'+me.c,'PUT',d);kyc=d;set('kyc',d);alert(t('Sent to owner','Owner को भेज दिया'));open_('details')}catch(e){alert(t('Not saved. Try again.','सेव नहीं हुआ।'))}}
+const TOUR=[['sw','Turn duty on to get orders.','ऑर्डर पाने के लिए Duty ON करें।'],['storeCard','Your store and the way to it.','आपका स्टोर और उसका रास्ता।'],['earnCard',"Today's earnings. Tap to see details.",'आज की कमाई। दबाकर देखें।'],['nv','Home, Earnings, Orders and Profile are here.','Home, Earnings, Orders और Profile यहां हैं।']];
+function tour(){document.querySelectorAll('.hl').forEach(e=>e.classList.remove('hl'));let b=$('tour');if(!me||step<0||tab!=='home'||page){if(b)b.remove();return}
+  const [id,en,hi]=TOUR[step];if($(id))$(id).classList.add('hl');if(!b){b=document.createElement('div');b.id='tour';b.className='c';document.body.appendChild(b)}
+  b.innerHTML=`${t(en,hi)}<br><small>${step+1}/${TOUR.length}</small><button class="b ok" onclick="next(${step+1})">${t('Next','आगे')}</button><button class="b" onclick="next(99)">${t('Skip','छोड़ें')}</button>`}
+function next(n){step=n<TOUR.length?n:-1;if(step<0)set('toured',true);tour()}
+const setLang=l=>{lang=l;set('lang',l);$('pin')&&($('pin').dataset.m='');draw()};
 function draw(){
   showMap();
   $('sw').textContent=on?'Duty ON':'Duty OFF';$('sw').className='sw'+(on?' on':'');$('st').textContent=on?'Online':'Offline';if(me)$('nm').textContent=me.n;
-  const today=hist.filter(x=>day(x.at)===day(Date.now())),T=stats(today),start=new Date().setHours(0,0,0,0);
-  const S=ses.filter(s=>s.off>start),mins=Math.floor(S.reduce((a,s)=>a+s.off-Math.max(s.on,start),0)/60000);
-  const box=(a,b,c)=>`<div class="c g"><div><b>${a[0]}</b><small>${a[1]}</small></div><div><b>${b[0]}</b><small>${b[1]}</small></div><div><b>${c[0]}</b><small>${c[1]}</small></div></div>`;
-  const top=box([money(sum(T.done,'fee')),'Aaj ki kamai'],[T.done.length,'Order kiye'],[T.no.length,'Order chhode']);
-  let h='';
-  if(tab==='home')h=top+(msg?`<div class="c">${msg}</div>`:'')+(cur?card(cur,true):'')+offers.filter(o=>!cur||o.k!==cur.k).map(o=>card(o,false)).join('')+(!cur&&!offers.length?`<div class="c">${on?'Order ka intezaar hai… screen on rakho.':'Kaam shuru karne ke liye upar Duty OFF dabao.'}</div>`:'');
-  else if(tab==='hist')h=hist.length?hist.map(x=>`<div class="c"><b>#${esc(x.id)} ${x.st==='done'?'✅ Deliver':'❌ Chhoda'}</b><br><small>${new Date(x.at).toLocaleDateString('en-IN',{day:'numeric',month:'short'})}, ${hm(x.at)}</small><br>${esc(x.a)} ${x.st==='done'?'· Kamai '+money(x.fee):''}</div>`).join(''):'<div class="c">Abhi koi history nahi.</div>';
-  else if(tab==='pay'){const all=stats(hist).done,cod=T.done.filter(x=>x.pay==='COD');
-    h=top+`<div class="c"><b>Aaj online: ${Math.floor(mins/60)} ghante ${mins%60} min</b>${S.map(s=>`<br><small>${hm(Math.max(s.on,start))} se ${on&&s===ses[ses.length-1]?'abhi tak':hm(s.off)}</small>`).join('')}</div><div class="c">COD cash dukaan ko dena: <b>${money(sum(cod,'t'))}</b><br>Is phone par kul kamai: <b>${money(sum(all,'fee'))}</b> (${all.length} order)</div>`}
-  else h=`<div class="c"><b>${esc(me&&me.n)}</b><br>${esc(me&&me.p)}<br>${ok?'✅ Approved':'⏳ Approval baaki'}</div>`;
-  if(!me)h='<div class="c"><b>Rider register karo</b><input id="rn" class="b" placeholder="Aapka naam"><input id="rp" class="b" inputmode="numeric" placeholder="10 digit phone"><button class="b ok" onclick="reg()">Register</button></div>';
-  else if(!ok&&tab==='home')h='<div class="c">⏳ Aapki ID approval ke liye bhej di gayi hai. Approve hone par Duty ON karna.</div>';
+  $('sw').hidden=$('nv').hidden=!me||!lang;
+  if(drag)return;
+  if(!lang){$('m').innerHTML=`<div class="c"><h2>Choose app language</h2><button class="b" onclick="setLang('en')">English</button><button class="b" onclick="setLang('hi')">हिंदी</button></div>`;return}
+  if(!me){tour();if($('pin')&&$('pin').dataset.m===mode)return;
+    $('m').innerHTML=`<div class="c"><h2>${mode==='reg'?t('Register as rider','Rider रजिस्टर करें'):t('Log in','लॉग इन करें')}</h2>${mode==='reg'?`<input id="rn" class="b" placeholder="${t('Your name','आपका नाम')}">`:''}<input id="rp" class="b" inputmode="numeric" placeholder="${t('10 digit phone','10 अंकों का नंबर')}"><input id="pin" data-m="${mode}" class="b" type="password" inputmode="numeric" maxlength="6" placeholder="6 digit PIN"><button class="b ok" onclick="submit()">${mode==='reg'?t('Register','रजिस्टर'):t('Log in','लॉग इन')}</button>${mode==='reg'?`<button class="b" onclick="mode='login';draw()">${t('Already registered? Log in','पहले से रजिस्टर? लॉग इन')}</button>`:`<a class="b" href="${forgot('')}">${t('Forgot PIN?','PIN भूल गए?')}</a>${get('known',false)?'':`<button class="b" onclick="mode='reg';draw()">${t('New account','नया अकाउंट')}</button>`}`}</div>`;return}
+  if((page==='edit'&&$('kf'))||(document.activeElement&&document.activeElement.id==='pin'))return;
+  const td=stats(hist.filter(x=>day(x.at)===day(Date.now())));let h;
+  if(page)h=sub();
+  else if(tab==='home')h=(msg?`<div class="c">${msg}</div>`:'')+(!ok?`<button class="c day" onclick="tab='me';open_('details')"><span>⏳ ${t('Fill your details for approval','Approval के लिए जानकारी भरें')}</span><span>›</span></button>`:'')+(cur?card(cur,true):'')+offers.filter(o=>!cur||o.k!==cur.k).map(o=>card(o,false)).join('')+storeCard()+`<div class="c" id="earnCard"><button class="row" onclick="tab='pay';open_('')">${t("Today's earnings",'आज की कमाई')}<em>${money(sum(td.done,'fee'))}</em></button><button class="row" onclick="open_('time')">${t('Login hours','ऑनलाइन समय')}<em>${hrs(Math.max(days[dkey(new Date())]||0,mins(new Date())))}</em></button><button class="row" onclick="open_('done')">${t('Orders','ऑर्डर')}<em>${td.done.length}</em></button></div>`;
+  else if(tab==='pay')h=earnings();
+  else if(tab==='hist')h=hist.map(row).join('')||`<div class="c">${t('No orders yet.','अभी कोई ऑर्डर नहीं।')}</div>`;
+  else{const A=stats(hist),n=A.done.length+A.no.length;h=`<div class="c" style="text-align:center"><label>${pic()}<small>${t('Tap to change photo','फोटो बदलने के लिए दबाएं')}</small><input type="file" accept="image/*" hidden onchange="photo(this.files[0])"></label><h2 style="margin:6px 0 0">${esc(me.n)}</h2><small>${rid()} · ${ok?'✅ Approved':'⏳ Pending'}</small></div>
+    <div class="c"><div class="pie" role="img" aria-label="${A.done.length} delivered, ${A.no.length} rejected" style="background:${n?`conic-gradient(#15803D ${A.done.length/n*360}deg,#f59e0b 0)`:'#e4f3e6'}"></div><button class="b" onclick="open_('done')">🟢 ${t('Delivered','डिलीवर')}: ${A.done.length}</button><button class="b" onclick="open_('no')">🟠 ${t('Rejected','छोड़े')}: ${A.no.length}</button></div>`+
+    item('👤','View details','details')+item('🏪','Your store','store')+item('₹','Rate card','rate')+item('🎒','Rider assets','assets')+item('📦','Order history','orders')+item('🕒','Login history','time')+item('🔒','PIN','pin')+`<button class="row" onclick="setLang('${lang==='hi'?'en':'hi'}')"><i>🌐</i>${lang==='hi'?'English':'हिंदी'}</button><button class="row" onclick="step=0;tab='home';open_('')"><i>❓</i>How to use<em>›</em></button><button class="b no" onclick="logout()">${t('Log out','लॉग आउट')}</button>`}
   $('m').innerHTML=h;
-  $('nv').innerHTML=[['home','🏠','Home'],['hist','🧾','History'],['pay','💰','Kamai'],['me','👤','Profile']].map(([k,i,l])=>`<button class="${tab===k?'on':''}" onclick="tab='${k}';draw()"><span>${i}</span>${l}</button>`).join('');
+  $('nv').innerHTML=[['home','🏠','Home'],['pay','💰','Earnings'],['hist','📦','Orders'],['me','👤','Profile']].map(([k,i,l])=>`<button class="${tab===k?'on':''}" onclick="tab='${k}';open_('')"><span>${i}</span>${l}</button>`).join('');
+  tour();
 }
+setTimeout(()=>$('spl').remove(),1600);
 $('sw').onclick=duty;document.addEventListener('visibilitychange',()=>{if(!document.hidden&&on){awake();tick()}});
-if(on)awake();draw();check().then(restore).then(()=>{draw();tick()});setInterval(tick,5000);
+if(on)awake();draw();check().then(restore).then(loadMe).then(()=>{draw();tick()});addEventListener('pointerup',()=>setTimeout(()=>drag=false,300));setInterval(tick,5000);
 </script></body></html>
