@@ -469,7 +469,7 @@ html[data-t] .hrow #etaTxt,.hrow #etaTxt{display:block!important;white-space:nor
 <script>{const s=document.getElementById('spl');setTimeout(()=>{s.style.opacity=0;setTimeout(()=>s.remove(),400)},2000)}</script>
  <div class="strip"><div>🚚 Delivery FREE</div><div id="minTxt"></div><div>📞 We call after you order</div></div>
  <div id="closedBar"></div>
- <div id="monthly"><div class="mo" onclick="goMonthly()"><div class="coinw" aria-hidden="true"><div class="coin"><i class="f"></i><s style="--z:-3px"></s><s style="--z:-1.5px"></s><s style="--z:0px"></s><s style="--z:1.5px"></s><s style="--z:3px"></s><i class="b"></i></div></div><i class="orb o1"></i><i class="orb o2"></i><span class="mt">MONTHLY</span><h2>Monthly Ration Pack</h2><div class="ms"><span>Wholesale rates on bulk &amp; monthly orders</span><span>Buy once a month, save every month</span><span>🚚 FREE home delivery on every order</span></div><span class="mgo">View monthly items ›</span></div></div>
+ <div id="monthly"><div class="mo" onclick="goMonthly()"><div class="coinw" aria-hidden="true"><div class="coin"><i class="f"></i><s style="--z:-3px"></s><s style="--z:-1.5px"></s><s style="--z:0px"></s><s style="--z:1.5px"></s><s style="--z:3px"></s><i class="b"></i></div></div><i class="orb o1"></i><i class="orb o2"></i><span class="mt">MONTHLY</span><h2>Monthly Ration Pack</h2><div class="ms"><span>Wholesale rates on bulk &amp; monthly orders</span><span>Buy once a month, save every month</span><span>🚚 FREE home delivery on every order</span></div><span class="mgo">View monthly items ›</span> <span class="mgo" onclick="event.stopPropagation();goDaily()">Daily items ›</span></div></div>
  <div id="offers"></div>
  <div id="banners"></div>
  <div class="secs" id="secs"></div>
@@ -502,7 +502,7 @@ const CFG={
   eta:'Free delivery',         // delivery time jo dikhana hai (apne hisab se badlo)
   handling:0,            // handling charge ₹ (0 = nahi lagega)
   hours:{open:'08:00',close:'00:00'}, // dukaan ka samay (24 ghante format). Hamesha khula rakhna ho to null likho
-  coupon:{code:'RATION15',off:25,min:500,text:'Monthly Ration extra store discount'}, // coupon nahi chahiye to null likho
+  coupon:null, // coupon nahi chahiye to null likho
   fb:'https://jagdamba-store-55388-default-rtdb.asia-southeast1.firebasedatabase.app'                  // Firebase Realtime Database URL. Khali = saved only on this phone
 };
 /* ===================================== */
@@ -521,8 +521,8 @@ const IC={back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok
  ok:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>',
  arr:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>'};
 let products=[],cart={},sec=SECS[0],cat='Sab',chip='all',detId=null,detK=null,couponOn=false,lastLoc='',lastGeo=null;
-const F={pin:'',name:'',phone:'',addr:'',when:'As soon as possible (30-45 min)',note:'',pay:'UPI'};
-const WHEN=['As soon as possible (30-45 min)','Within 1 hour','Within 2 hours','Today evening','Tomorrow morning','Tomorrow evening'];
+const F={pin:'',name:'',phone:'',addr:'',when:'As soon as possible (1-2 hours)',note:'',pay:'UPI'};
+const WHEN=['As soon as possible (1-2 hours)','Within 1 hour','Within 2 hours','Today evening','Tomorrow morning','Tomorrow evening'];
 
 /* ---------- Storage ---------- */
 async function dbGet(k){
@@ -584,7 +584,7 @@ function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';cl
 const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const saveCart=()=>LS.set('jd_cart',cart);
 const saveCust=()=>LS.set('jd_cust',{pin:F.pin,name:F.name,phone:F.phone,addr:F.addr,when:F.when,pay:F.pay});
-{const c=LS.get('jd_cart');if(c&&typeof c==='object')cart=c;const u=LS.get('jd_cust');if(u&&typeof u==='object')['pin','name','phone','addr','when','pay'].forEach(k=>{if(typeof u[k]==='string')F[k]=u[k]})}
+{const c=LS.get('jd_cart');if(c&&typeof c==='object')cart=c;const u=LS.get('jd_cust');if(u&&typeof u==='object')['pin','name','phone','addr','when','pay'].forEach(k=>{if(typeof u[k]==='string')F[k]=u[k]});if(F.when.includes('30-45'))F.when='As soon as possible (1-2 hours)'}
 /* ---------- Dukaan khuli ya band ---------- */
 const toMin=t=>{const m=/^(\d{1,2}):(\d{2})$/.exec(t||'');return m?+m[1]*60+ +m[2]:null};
 const hh=t=>{const m=toMin(t);if(m===null)return t;const h=Math.floor(m/60),mm=m%60;return (h%12||12)+(mm?':'+String(mm).padStart(2,'0'):'')+(h<12?' AM':' PM')};
@@ -674,9 +674,9 @@ function renderStore(){
    }else box.innerHTML=''}
   let list=qv?products.filter(p=>(p.name+' '+p.cat+' '+(p.desc||'')).toLowerCase().includes(qv)):inSec.filter(p=>cat==='Sab'||p.cat===cat);
   list=uniq(list);
-  if(!qv){if(chip==='ws')list=list.filter(wsM);if(chip==='u150')list=list.filter(p=>p.price<150);if(chip==='mo')list=products.filter(p=>p.mo)}
+  if(!qv){if(chip==='ws')list=list.filter(wsM);if(chip==='u150')list=list.filter(p=>p.price<150);if(chip==='mo')list=products.filter(p=>p.mo);if(chip==='dy')list=list.filter(p=>!p.mo)}
   $('#split').classList.toggle('ns',!!qv);
-  $('#catTitle').textContent=qv?`Results for "${qv}"`:(chip==='mo'?'Monthly Ration':(cat==='Sab'?'All '+sec:cat));
+  $('#catTitle').textContent=qv?`Results for "${qv}"`:(chip==='dy'?'Daily Items':chip==='mo'?'Monthly Ration':(cat==='Sab'?'All '+sec:cat));
   $('#catCount').textContent=`${list.length} item${list.length==1?'':'s'} • ${CFG.eta}`;
   $('#grid').innerHTML=list.length?list.map(card).join(''):'<div class="empty">No items in this category yet.</div>';
   $('#closedBar').innerHTML=isOpen()?'':`<div class="closed">🌙 Store is closed right now. Hours: ${openTxt()}. You can fill your cart, but orders are accepted only while we are open.</div>`;
@@ -725,12 +725,12 @@ function renderCheckout(){
    <div class="st"><button onclick="chg('${l.k}',-1)">−</button><b>${l.q}</b><button onclick="chg('${l.k}',1)">+</button></div></div>`).join('')}</div>
   ${C?`<div class="sec2 cp"><div><b>${esc(C.code)}</b> <span style="font-weight:700;font-size:12px">Save ${money(C.off)}</span><small>${esc(C.text)} (on orders above ${money(C.min)})</small></div><button class="cpb ${couponOn?'on':''}" onclick="toggleCoupon()">${couponOn?'Applied':'Apply'}</button></div>`:''}
   <div class="sec2 bill"><div class="hh"><h2>Bill Details</h2></div>
-   <div><span>Items Total (MRP)</span><span>${money(mrpT())}</span></div>
-   ${disc>0?`<div><span>Store Discount</span><span class="g">-${money(disc)}</span></div>`:''}
+   <div><span>Items Total</span><span>${money(sale())}</span></div>
    ${couponOn&&C?`<div><span>Coupon (${esc(C.code)})</span><span class="g">${cp?'-'+money(cp):'min. '+money(C.min)}</span></div>`:''}
    <div><span>Delivery Fee</span><span class="g">FREE</span></div>
    ${CFG.handling?`<div><span>Handling Charge</span><span>${money(CFG.handling)}</span></div>`:''}
-   <div class="t"><span>Grand Total</span><span>${money(grand())}</span></div></div>
+   ${walletUse()?`<div><span>Navato Wallet</span><span class="g">-${money(walletUse())}</span></div>`:''}
+   <div class="t"><span>Grand Total</span><span>${money(grand()-walletUse())}</span></div></div>
   <div class="sec2"><div class="hh"><h2>Delivery Details</h2></div>
    <label>Your name</label><input class="f" value="${esc(F.name)}" oninput="F.name=this.value" autocomplete="name">
    <label>Phone number</label><input class="f" type="tel" inputmode="numeric" maxlength="10" placeholder="10 digit" value="${esc(F.phone)}" oninput="F.phone=this.value" autocomplete="tel-national">
@@ -742,7 +742,7 @@ function renderCheckout(){
   <div class="sec2"><div class="hh"><h2>Payment Method</h2></div>
    ${[['UPI','UPI (GPay / PhonePe / Paytm)'],['COD','Cash on Delivery (COD)']].map(([k,l])=>`<button class="pay ${F.pay===k?'on':''}" onclick="F.pay='${k}';renderCheckout()"><span>${l}</span><span style="color:${F.pay===k?'var(--red)':'var(--mut)'}">${F.pay===k?'●':'○'}</span></button>`).join('')}
    <div class="note">For UPI, pay to the store number on delivery. Online payment is not available in the app yet.</div></div>
-  <div class="dock"><div><small>TOTAL PAYABLE</small><b>${money(grand())}</b></div><button class="pbtn" ${short>0?'disabled':''} onclick="placeOrder()">Place Order ${IC.arr}</button></div>`;
+  <div class="dock"><div><small>TOTAL PAYABLE</small><b>${money(grand()-walletUse())}</b></div><button class="pbtn" ${short>0?'disabled':''} onclick="placeOrder()">Place Order ${IC.arr}</button></div>`;
 }
 function toggleCoupon(){couponOn=!couponOn;if(couponOn&&sale()<CFG.coupon.min)toast(`Coupon is valid on orders above ${money(CFG.coupon.min)}`);renderCheckout()}
 function getLoc(btn){
@@ -789,8 +789,9 @@ function successScreen(id){
    <button class="sec" onclick="closeAll();setTimeout(()=>{openHist();histDetail(0)},450)">📦 Track order</button><button class="sec" onclick="closeAll()">Continue shopping</button></div>`;
 }
 async function placeOrder(){
-  const name=F.name.trim(),ph=F.phone.replace(/\D/g,''),addr=F.addr.trim(),L=lines(),total=grand();
+  const name=F.name.trim(),ph=F.phone.replace(/\D/g,''),addr=F.addr.trim(),L=lines(),wu=walletUse(),total=grand()-wu;
   if(placing)return;
+  if(!G.user){gAsk();return}
   if(!isOpen()){toast(`Store is closed now (${openTxt()})`);return}
   if(sale()<CFG.min){toast(`Minimum order is ${money(CFG.min)}`);return}
   if(!name){toast('Please enter your name');return}
@@ -806,9 +807,9 @@ async function placeOrder(){
   if(FB&&!fkey&&!o.shop){placing=false;const bt=document.querySelector('#checkout .pbtn');if(bt){bt.disabled=false;bt.textContent='Try again'}toast('Order not sent. Check internet and try again');return}
   if(FB){const code=String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000);
     for(const k of [o.skey,fkey].filter(Boolean)){try{const r=await fetch(`${FB}/otp/${k}.json`,{method:'PUT',body:JSON.stringify(code)});if(r.ok)o.otp=code}catch(e){}}}
-  saveHist(o,fkey);
+  o.wallet=wu;o.nv=1;saveHist(o,fkey);nvBanner();
   const msg=`*New Order – ${CFG.shop}*\nOrder ID: ${id}\n\n*Name:* ${name}\n*Phone:* ${ph}\n*Address:* ${addr||'-'}\n*Pincode:* ${pin}\n*Shop:* ${o.shopName||'Navato'}\n*Location:* ${lastLoc||'-'}\n*Needed by:* ${o.when}\n*Payment:* ${o.pay==='COD'?'Cash on Delivery':'UPI'}${o.note?'\n*Note:* '+o.note:''}\n\n*Items:*\n`+
-   o.items.map((x,i)=>`${i+1}. ${x.n} × ${x.q} = ${money(x.r*x.q)}`).join('\n')+(cp?`\n\nCoupon ${CFG.coupon.code}: -${money(cp)}`:'')+`\n\n*Total: ${money(total)} (Delivery FREE)*`;
+   o.items.map((x,i)=>`${i+1}. ${x.n} × ${x.q} = ${money(x.r*x.q)}`).join('\n')+(cp?`\n\nCoupon ${CFG.coupon.code}: -${money(cp)}`:'')+(wu?`\nNavato Wallet: -${money(wu)}`:'')+`\n\n*Total: ${money(total)} (Delivery FREE)*`;
   cart={};saveCart();couponOn=false;renderStore();
   successScreen(id,msg);
 }
@@ -823,10 +824,10 @@ function saveHist(o,key){const h=LS.get('jd_hist')||[];h.unshift(Object.assign({
 const getHist=()=>LS.get('jd_hist')||[];
 function openHist(){renderHist();openOv('hist');refreshHistStatus()}
 function renderHist(){
-  trk=null;
+  trk=null;nvGrant();nvBanner();
   const h=getHist();
   $('#histIn').innerHTML=`<div class="oh2"><button class="ib" onclick="closeOv('hist');updateBar()" aria-label="Back">${IC.back}</button><div class="t"><h1>My Orders</h1><span class="s">${h.length} order${h.length==1?'':'s'} on this phone</span></div></div>`+
-  (h.length?h.map((o,i)=>{const n=o.items.reduce((s,x)=>s+x.q,0);
+  nvWalletCard()+(h.length?h.map((o,i)=>{const n=o.items.reduce((s,x)=>s+x.q,0);
     return `<button class="hc" onclick="histDetail(${i})"><div class="r1"><b>${esc(fdt(o.time))}</b><span class="hs ${o.status||'Naya'}">${HSTAT[o.status]||'Order placed'}</span></div>
      <div class="r2">${n} item${n==1?'':'s'}</div><div class="r3">${esc(ago(o.time))} · #${esc(o.id)}<br>${esc(o.items.slice(0,2).map(x=>x.n).join(', '))}${o.items.length>2?' +'+(o.items.length-2)+' more':''}</div><span class="amt">${money(o.total)}</span></button>`}).join('')
    :`<div style="text-align:center;padding:50px 20px;color:var(--mut)"><div style="font-size:42px">🧾</div><p>No orders yet.<br>Your past orders will show here.</p><button class="hbtn p" style="max-width:240px;margin:14px auto" onclick="closeOv('hist');updateBar()">Start shopping</button></div>`)+
@@ -840,18 +841,19 @@ function steps(st){
 }
 function tellCust(o){
   const t={Confirm:'The shop accepted your order',Out:'Your order is out for delivery',Delivered:'Your order is delivered',Cancel:'Your order was cancelled'}[o.status];if(!t)return;
-  toast(t);try{new Audio('alarm2.mp3').play().catch(()=>{})}catch(e){}
+  nvGrant();toast(t);try{new Audio('alarm2.mp3').play().catch(()=>{})}catch(e){}
   try{navigator.vibrate&&navigator.vibrate(300);if(window.Notification&&Notification.permission==='granted'&&navigator.serviceWorker)navigator.serviceWorker.ready.then(r=>r.showNotification(t,{body:'Order #'+o.id}))}catch(e){}
 }
 setInterval(()=>{if(!document.hidden)refreshHistStatus()},8000);
 function histDetail(i){
   const o=getHist()[i];if(!o)return;trk=o.id;
-  const sub=o.items.reduce((s,x)=>s+x.q*x.r,0),disc=Math.max(0,sub-o.total);
+  const sub=o.items.reduce((s,x)=>s+x.q*x.r,0),disc=Math.max(0,sub-o.total-(o.wallet||0));
   $('#histIn').innerHTML=`<div class="oh2"><button class="ib" onclick="renderHist()" aria-label="Back">${IC.back}</button><div class="t"><h1>Order #${esc(o.id)}</h1><span class="s">${esc(ago(o.time))}</span></div><span class="hs ${o.status||'Naya'}">${HSTAT[o.status]||'Order placed'}</span></div>
   <div class="hd2">${steps(o.status)}${o.otp&&o.status!=='Delivered'&&o.status!=='Cancel'?`<div style="margin-top:12px;padding:12px;border-radius:12px;border:2px dashed var(--gold);text-align:center">Delivery OTP<br><b style="font-size:26px;letter-spacing:4px">${esc(o.otp)}</b><br><small style="font-size:12px">Tell the rider only after you get your items</small></div>`:''}${(o.status||'Naya')==='Naya'&&(o.key||o.skey)?`<button style="width:100%;margin-top:12px;padding:12px;border-radius:12px;border:1px solid #B42318;background:none;color:#B42318;font-weight:700;font-size:14px" onclick="cancelOrder('${esc(o.id)}')">Cancel order</button>`:''}<div class="r3" style="margin:12px 0 0;font-size:13px">Placed on ${esc(fdl(o.time))}</div>
    <h3>Items</h3>${o.items.map(x=>`<div class="row2"><span>${esc(x.n)}<br><small style="color:var(--mut)">${x.q} × ${money(x.r)}</small></span><b>${money(x.q*x.r)}</b></div>`).join('')}
    <div class="row2"><span>Items total</span><span>${money(sub)}</span></div>
    ${disc?`<div class="row2"><span>Discount${o.coupon?' ('+esc(o.coupon)+')':''}</span><span style="color:var(--okt)">-${money(disc)}</span></div>`:''}
+   ${o.wallet?`<div class="row2"><span>Navato Wallet</span><span style="color:var(--okt)">-${money(o.wallet)}</span></div>`:''}
    <div class="row2"><span>Delivery</span><span>FREE</span></div>
    <div class="row2 tot"><span>Total</span><span>${money(o.total)}</span></div>
    <h3>Delivery details</h3>
@@ -865,7 +867,7 @@ function histDetail(i){
    <button class="hbtn g" onclick="openWA('Complaint for order #${esc(o.id)}. My problem: ')">⚠️ Report a problem</button>
    <button class="hbtn p" onclick="reorder(${i})">🔁 Order again</button>
    <button class="hbtn g" onclick="openWA('Hello ${esc(CFG.shop)}, I have a question about my order #${esc(o.id)}.')">💬 Message the store about this order</button></div>`;
-  $('#hist').scrollTop=0;liveTick();
+  $('#hist').scrollTop=0;nvExtras(o);liveTick();
 }
 /* ---------- Order tracking screen (live GPS) ---------- */
 let lv=null,lvBusy=false;
@@ -879,17 +881,20 @@ async function liveTick(){
   lvBusy=true;
   try{
     await refreshHistStatus();
-    await loadLeaf();
+    Object.assign(o,getHist().find(x=>x.id===o.id));
+    await loadLeaf().catch(()=>{});
     const k=o.skey||o.key,[d,job,sp]=await Promise.all([fj('live/'+k),fj('jobs/'+k),o.shop?fj(`shops/${o.shop}/profile`):null]),host=$('#histIn .hd2');
     if(!host||trk!==o.id)return;
     if(d&&d.done){const h=getHist(),n=h.findIndex(x=>x.id===o.id);if(n>=0){h[n].status='Delivered';LS.set('jd_hist',h);tellCust(h[n]);histDetail(n)}return}
+    if((o.status||'Naya')==='Naya'&&(job||(d&&d.lat))){const h=getHist(),n=h.findIndex(x=>x.id===o.id);if(n>=0){h[n].status='Confirm';LS.set('jd_hist',h);tellCust(h[n]);histDetail(n)}return}
+    if(!window.L){const w=host.querySelector('.stErr')||host.appendChild(Object.assign(document.createElement('small'),{className:'stErr'}));w.textContent='Map could not load. Order status above is still updating.';return}
     const m=/q=(-?[\d.]+),(-?[\d.]+)/.exec(o.loc||''),home=m?[+m[1],+m[2]]:null,store=sp&&sp.lat?[+sp.lat,+sp.lng]:null;
     if(!lv||lv.id!==o.id){
-      const el=document.createElement('div');el.className='trk';el.innerHTML='<div style="background:#2f8417;color:#fff;border-radius:16px;padding:14px;text-align:center"><small></small><b style="display:block;font-size:22px"></b></div><div style="height:300px;border-radius:16px;margin:10px 0;position:relative;z-index:0"></div><div></div>';
-      host.prepend(el);const map=L.map(el.children[1]).setView(home||store||[28.609,76.98],15);
+      const el=document.createElement('div');el.className='trk';el.innerHTML='<div class="nvhead"><small></small><b style="display:block;font-size:22px"></b></div><div style="height:300px;border-radius:16px;margin:10px 0;position:relative;z-index:0"></div><div></div>';
+      nvPut(host,el);const map=L.map(el.children[1]).setView(home||store||[28.609,76.98],15);
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);
       lv={id:o.id,el,map,marks:{},line:L.polyline([],{color:'#15803D',weight:7}).addTo(map),route:null,at:0,fit:''};
-    }else if(lv.el.parentNode!==host){host.prepend(lv.el);lv.map.invalidateSize()}
+    }else if(lv.el.parentNode!==host){nvPut(host,lv.el);lv.map.invalidateSize()}
     const bike=d&&d.lat?[d.lat,d.lng]:null,fresh=bike&&Date.now()-d.t<60000;
     [['home',home,'🏠'],['store',store,'🏪'],['bike',bike,'🛵']].forEach(([n,p,e])=>{if(!p)return;if(lv.marks[n])lv.marks[n].setLatLng(p);else lv.marks[n]=L.marker(p,{icon:pin(e)}).addTo(lv.map)});
     const pts=[home,store,bike].filter(Boolean),sig=String(pts.length);lv.map.invalidateSize();
@@ -900,8 +905,10 @@ async function liveTick(){
     const h=lv.el.children[0],rt=fresh&&lv.route&&Date.now()-lv.route.t<45000;
     h.children[0].textContent={Naya:'Order placed',Confirm:'✅ '+(o.shopName||'Shop')+' accepted your order',Out:'Order is on the way'}[o.status||'Naya']||'';
     h.children[1].textContent=rt?`Arriving in about ${lv.route.min} min`:fresh?'Rider is on the way':job?'Waiting for rider location':o.status==='Confirm'?'Packing your order':o.status==='Out'?'Out for delivery':'Waiting for the store';
+    nvShow(o.status==='Out'?(rt&&lv.route.min<=2?4:3):job?2:o.status==='Confirm'?1:0);
     const r=job||(d&&d.n?d:null),card=lv.el.children[2];
-    card.innerHTML=(r?`<div style="border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;justify-content:space-between;align-items:center;gap:8px"><b>🛵 I'm ${esc(r.n)}, your delivery partner</b><a href="tel:+91${esc(String(r.p).replace(/\D/g,''))}" style="font-size:26px;text-decoration:none">📞</a></div>`:'')+`<div class="note">Pay ₹${esc(Math.round(o.total))} on delivery${home?'':' · Your location was not added, so your home is not on the map'}</div>`;
+    card.innerHTML=r?`<div class="nvc"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>👷 I'm ${esc(r.n)}, your delivery partner</b><a href="tel:+91${esc(String(r.p).replace(/\D/g,''))}" style="font-size:26px;text-decoration:none">📞</a></div><div class="nvmsg">${o.status==='Out'?'I have picked up your order and I am on the way':'I will pick up your order soon'}</div></div>`:'';
+    if(home&&store)card.innerHTML+=`<div class="nvc">🛡️ Your store is ${kms({lat:store[0],lng:store[1]},{lat:home[0],lng:home[1]}).toFixed(1)} km away</div>`;
   }catch(e){}finally{lvBusy=false}
 }
 setInterval(liveTick,5000);
@@ -920,8 +927,14 @@ function reorder(i){
 }
 async function refreshHistStatus(){
   if(!FB)return;const h=getHist();let ch=false;
+  const R={Naya:0,Confirm:1,Out:2,Delivered:3,Cancel:4},M={Accepted:'Confirm',Rejected:'Cancel',Cancelled:'Cancel'};
+  const get=async p=>{try{const r=await fetch(`${FB}/${p}/status.json`,{cache:'no-store'});if(r.ok){const v=await r.json();return M[v]||v}stErr=r.status}catch(e){stErr='network'}};
+  let stErr='';
   await Promise.all(h.slice(0,10).filter(o=>(o.key||o.skey)&&o.status!=='Delivered'&&o.status!=='Cancel').map(async o=>{
-    try{const r=await fetch(`${FB}/${o.shop?`shops/${o.shop}/orders/${o.skey}`:`orders/${o.key}`}/status.json`);if(r.ok){let st=await r.json();if(o.shop)st={Accepted:'Confirm',Rejected:'Cancel'}[st]||st;if(st&&st!==o.status){o.status=st;ch=true;tellCust(o)}}}catch(e){}}));
+    const v=await Promise.all([o.shop&&o.skey?get(`shops/${o.shop}/orders/${o.skey}`):null,o.key?get('orders/'+o.key):null]);
+    let st=o.status||'Naya';for(const x of v)if(R[x]>R[st])st=x;
+    if(st!==(o.status||'Naya')){o.status=st;ch=true;tellCust(o)}}));
+  {const b=$('#histIn .hd2');if(b){let w=b.querySelector('.stNote');if(stErr){if(!w){w=document.createElement('small');w.className='stNote';b.prepend(w)}w.textContent=`Status not received from server (${stErr})`}else if(w)w.remove()}}
   if(ch){LS.set('jd_hist',h);const n=h.findIndex(o=>o.id===trk);if(n>=0&&$('#hist').classList.contains('show'))histDetail(n);if($('#hist').classList.contains('show')&&$('#histIn').querySelector('.hc'))renderHist()}
 }
 
@@ -965,6 +978,7 @@ if(FB)setInterval(()=>{if(!document.querySelector('.ov.show')&&!$('#q').value)lo
 
 /* Frame photo ke hisaab se: photo ke kinare ka rang frame ka rang ban jata hai,
    isliye photo kaatna nahi padta aur frame mein photo apne aap fit dikhti hai */
+function goDaily(){cat='Sab';chip='dy';renderStore();const c=document.getElementById('catTitle');if(c)c.scrollIntoView({behavior:'smooth',block:'start'})}
 function goMonthly(){cat='Sab';chip='mo';renderStore();const c=document.getElementById('catTitle');if(c)c.scrollIntoView({behavior:'smooth',block:'start'})}
 function tint(img){
   try{
@@ -1199,6 +1213,148 @@ function celebrate(done){
   document.addEventListener('pointerup',end,{passive:true});document.addEventListener('pointercancel',end,{passive:true});
   document.addEventListener('pointerleave',()=>{clr(cur);cur=null},true);
 })();
+</script>
+<style>
+.nvc{display:block;width:100%;margin:10px 0;padding:14px;border-radius:18px;background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:0 8px 20px #0002,inset 0 1px 0 #fff3;font:inherit;text-align:left}
+#histIn>.nvc{width:calc(100% - 32px);margin:10px 16px}#nvBan{width:auto;margin:12px 16px}
+.nvbtn{font-weight:700;text-align:center;cursor:pointer}.gold{background:linear-gradient(135deg,#ffe89a,#f2b705 55%,#ffd95a);color:#3b2a00}
+.nvhead{background:linear-gradient(180deg,#35b34a,#17802b);color:#fff;border-radius:18px;padding:14px;text-align:center;box-shadow:inset 0 1px 0 #fff6,0 8px 18px #17802b55}
+.nvmsg{background:var(--okc);color:var(--okt);border-radius:12px;padding:10px;margin-top:10px;font-size:13px}
+.nvtips{display:flex;gap:8px;margin:10px 0 6px}.nvtips button{flex:1;padding:11px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:700}.nvtips button.on{background:#1f9d35;color:#fff}
+#nv3{position:relative;margin:10px 0;border-radius:20px;overflow:hidden;box-shadow:0 10px 24px #0003}.nvst{height:250px;background:#bfe6ff;color:#1d2433;display:flex;align-items:center;justify-content:center}.nvst canvas{display:block}
+.nvcap{position:absolute;left:10px;right:10px;bottom:10px;background:#ffffffe8;color:#173d20;border-radius:12px;padding:8px;text-align:center}
+.nvpop{position:fixed;inset:0;z-index:55;background:#000c;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff}.nvpop button{padding:11px 30px;border-radius:99px;border:0;font-weight:700}
+.nvsc{position:relative;width:260px;height:200px;border-radius:22px;overflow:hidden;box-shadow:0 0 40px #f2b70588}.nvsc canvas{position:absolute;inset:0;touch-action:none;transition:opacity .5s}
+.nvwin{height:100%;background:#fffaf0;color:#3b2a00;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}.nvwin b{font-size:40px}
+</style>
+<script>
+/* ---------- Navato: 3D tracking, scratch card, wallet ---------- */
+const nvRnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+function nvAmount(total,n){if(total<200)return null;
+  if(!n){const r=Math.random();return r<.45?nvRnd(5,10):r<.9?nvRnd(11,15):nvRnd(16,20)}
+  return n===1||(n-1)%3===0?nvRnd(2,5):0}
+function nvGrant(){const h=getHist();let ch=false,n=0;for(let i=h.length-1;i>=0;i--){const o=h[i];if(o.status!=='Delivered')continue;if(o.nv&&!o.card){const a=nvAmount(o.total+(o.wallet||0),n);if(a!==null){o.card={a,done:false};ch=true}}n++}for(const o of h)if(o.card&&o.card.a>20){o.card.a=20;ch=true}if(ch)LS.set('jd_hist',h)}
+const nvBal=()=>getHist().reduceRight((b,o)=>{if(o.status!=='Cancel')b=Math.max(0,b-(o.wallet||0));return b+(o.card&&o.card.done?Math.min(20,o.card.a):0)},0);
+const walletUse=()=>Math.min(20,nvBal(),Math.floor(grand()));
+function nvBanner(){let b=$('#nvBan');if(!b){b=document.createElement('div');b.id='nvBan';b.className='nvc gold';$('#monthly').before(b)}
+  b.innerHTML='🎁 <b>FREE delivery के साथ पहले ऑर्डर पर बहुत बड़ा स्क्रैच कार्ड!</b><br>ज़्यादा से ज़्यादा शॉपिंग करें। ₹200 से कम पर ऑर्डर और स्क्रैच कार्ड नहीं।'}
+function nvWalletCard(){return `<div class="nvc gold">👛 <b>Navato Wallet: ${money(nvBal())}</b><br><small>Used automatically on your next order</small></div>`+getHist().filter(o=>o.card&&!o.card.done).map(o=>`<button class="nvc nvbtn" onclick="nvScratch('${esc(o.id)}')">🎟️ Scratch card waiting for order #${esc(o.id)}</button>`).join('')}
+
+function nvScratch(id){
+  const demo=false;
+  const h=getHist(),o=h.find(x=>x.id===id);if(!demo&&(!o||!o.card||o.card.done))return;const a=demo?nvRnd(15,20):o.card.a;
+  const d=document.createElement('div');d.className='nvpop';
+  d.innerHTML=`<div class="nvsc"><div class="nvwin"><small>NAVATO REWARD</small><b>${a?money(a)+' OFF':'Try again'}</b><span>${a?'Added to your wallet after scratching':'Better luck on your next order'}</span></div><canvas width="260" height="200"></canvas></div><p>Thank you for shopping with Navato</p><button>Close</button>`;
+  document.body.appendChild(d);d.querySelector('button').onclick=()=>{d.remove();if(!demo&&$('#hist').classList.contains('show'))renderHist()};
+  const c=d.querySelector('canvas'),g=c.getContext('2d',{willReadFrequently:true}),gr=g.createLinearGradient(0,0,260,200);
+  ['#b8860b','#ffe89a','#d4a017','#fff3c0','#a87400'].forEach((col,i)=>gr.addColorStop(i/4,col));g.fillStyle=gr;g.fillRect(0,0,260,200);
+  g.fillStyle='#4a3300';g.textAlign='center';g.font='800 30px sans-serif';g.fillText('NAVATO',130,95);g.font='700 15px sans-serif';g.fillText('Scratch here ✨',130,128);
+  g.globalCompositeOperation='destination-out';let down=false,open=false;
+  const rub=e=>{if(!down||open)return;const r=c.getBoundingClientRect();g.beginPath();g.arc((e.clientX-r.left)*260/r.width,(e.clientY-r.top)*200/r.height,22,0,7);g.fill()};
+  const check=()=>{down=false;if(open)return;const p=g.getImageData(0,0,260,200).data;let z=0,t=0;for(let i=3;i<p.length;i+=64){t++;if(!p[i])z++}if(z/t<.4)return;open=true;c.style.opacity=0;c.style.pointerEvents='none';
+    if(!demo){const H=getHist(),x=H.find(y=>y.id===id);if(x&&x.card){x.card.done=true;LS.set('jd_hist',H)}}
+    try{const ac=new (window.AudioContext||window.webkitAudioContext)();[660,880,1320].forEach((f,i)=>{const s=ac.createOscillator(),v=ac.createGain();s.frequency.value=f;v.gain.value=.12;s.connect(v).connect(ac.destination);s.start(ac.currentTime+i*.12);s.stop(ac.currentTime+i*.12+.11)})}catch(e){}
+    celebrate()};
+  c.onpointerdown=e=>{down=true;c.setPointerCapture(e.pointerId);rub(e)};c.onpointermove=rub;c.onpointerup=c.onpointercancel=check;
+}
+
+/* 3D scene: three.js sirf tracking kholne par load hota hai */
+const NVS=['Order confirmed','Packing your order','Rider picked up your order','On the way','Rider is near you','Delivered 🎉'];
+let nv3=null,nvI=0,nvT=0,nvRun=false,nvAuto=false;
+function nvBuild(){
+  if(nv3)return nv3;const el=document.createElement('div');el.id='nv3';el.innerHTML='<div class="nvst">Loading 3D…</div><b class="nvcap"></b>';
+  nv3={el,sc:[]};
+  const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';s.onload=()=>{try{nvScene()}catch(e){el.firstChild.textContent='🛵'}};s.onerror=()=>{el.firstChild.textContent='🛵';nv3=null};document.head.appendChild(s);
+  return nv3;
+}
+function nvShow(i){if(i!==nvI){nvI=i;nvT=performance.now()}if(nv3){nv3.el.lastChild.textContent=NVS[nvI];nv3.sc.forEach((s,j)=>s.g.visible=j===nvI)}}
+function nvScene(){
+  const stage=nv3.el.firstChild;stage.textContent='';
+  const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,1.5));stage.append(R.domElement);
+  const scene=new THREE.Scene();scene.background=new THREE.Color('#bfe6ff');const cam=new THREE.PerspectiveCamera(44,1,.1,100);cam.position.set(6,5,9);cam.lookAt(0,1,0);
+  scene.add(new THREE.HemisphereLight(0xffffff,0x779966,.75));const sun=new THREE.DirectionalLight(0xffffff,.55);sun.position.set(4,9,5);scene.add(sun);
+  const mesh=(p,geo,col,x=0,y=0,z=0)=>{const m=new THREE.Mesh(geo,new THREE.MeshPhongMaterial({color:col,shininess:70,specular:0x444444}));m.position.set(x,y,z);p.add(m);return m};
+  const box=(p,w,h,d,c,x,y,z)=>mesh(p,new THREE.BoxGeometry(w,h,d),c,x,y,z),ball=(p,r,c,x,y,z)=>mesh(p,new THREE.SphereGeometry(r,20,16),c,x,y,z),cyl=(p,r,h,c,x,y,z)=>mesh(p,new THREE.CylinderGeometry(r,r,h,20),c,x,y,z);
+  const group=(p,x=0,y=0,z=0)=>{const g=new THREE.Group();g.position.set(x,y,z);p.add(g);return g};
+  box(scene,30,.2,30,'#8fd16a',0,-.1,0);
+  const person=(p,x,z,col)=>{const g=group(p,x,0,z);cyl(g,.35,.9,col,0,.75,0);ball(g,.38,'#f2b98a',0,1.55,0);ball(g,.4,'#3a2a22',0,1.7,-.08);[-.13,.13].forEach(a=>{ball(g,.05,'#222',a,1.58,.36);box(g,.18,.35,.2,'#2b2350',a,.17,0)});return g};
+  const parcel=(p,x,y,z)=>{const g=group(p,x,y,z);box(g,.8,.6,.8,'#c98b4b');box(g,.82,.62,.16,'#1f9d35');return g};
+  const scooter=p=>{const g=group(p);g.w=[-.9,.9].map(x=>{const w=group(g,x,.35,0);mesh(w,new THREE.TorusGeometry(.26,.11,10,20),'#222');box(w,.45,.07,.08,'#ddd');return w});
+    box(g,1.5,.3,.5,'#e8483f',0,.6,0);box(g,.25,1,.45,'#e8483f',.85,1,0);box(g,.12,.1,.9,'#222',.85,1.55,0);ball(g,.14,'#ffe27a',1.03,1.15,0);
+    const r=person(g,-.1,0,'#f2a900');r.position.y=.45;r.rotation.y=Math.PI/2;r.scale.setScalar(.85);ball(r,.45,'#1f9d35',0,1.75,0);g.box=parcel(g,-1,1.15,0);return g};
+  const house=(p,x,z)=>{const g=group(p,x,0,z);box(g,2.2,1.8,1.8,'#ffd9a0',0,.9,0);mesh(g,new THREE.ConeGeometry(1.8,1,4),'#d8504a',0,2.3,0).rotation.y=Math.PI/4;box(g,.6,1,.05,'#7a4a2b',0,.5,.92);return g};
+  const add=fn=>{const g=group(scene);nv3.sc.push({g,f:fn(g)})};
+  add(g=>{const ph=group(g,0,1.9,0);box(ph,1.8,3,.25,'#2b2350');box(ph,1.55,2.6,.05,'#fff',0,0,.15);const c=group(ph,0,.2,.35);ball(c,.6,'#2fb866').scale.z=.3;box(c,.16,.4,.1,'#fff',-.18,-.05,.22).rotation.z=.75;box(c,.16,.7,.1,'#fff',.12,.06,.22).rotation.z=-.75;return t=>{ph.rotation.y=Math.sin(t)*.35}});
+  add(g=>{box(g,4,.2,1.8,'#a86b3c',0,.8,0);parcel(g,0,1.25,0);person(g,-1.2,-1.3,'#1f9d35');const it=['#e8483f','#3567d6','#f2a900'].map(c=>ball(g,.22,c));return t=>it.forEach((m,i)=>{const k=(t*.7+i/3)%1;m.position.set(1.7*(1-k),1.2+Math.sin(k*3.14)*1.4,0)})});
+  add(g=>{box(g,30,.05,2.4,'#59586a',0,.02,0);house(g,-2.8,-3);const s=scooter(g);person(g,-2.6,.2,'#1f9d35').rotation.y=1.2;return t=>{const k=Math.min(1,t/2);s.box.position.set(-2.1+1.1*k,1.15+Math.sin(k*3.14),0)}});
+  const ride=near=>g=>{box(g,30,.05,2.4,'#59586a',0,.02,0);const s=scooter(g),tr=[0,1,2,3,4,5].map(i=>{const q=group(g,0,0,i%2?-2.4:-3.8);cyl(q,.15,.8,'#8a5a32',0,.4,0);ball(q,.6,'#3f9e4d',0,1.2,0);return q});if(near)house(g,3,-2.6);
+    return t=>{s.w.forEach(w=>w.rotation.z=-t*9);s.position.y=Math.abs(Math.sin(t*10))*.04;if(near)s.position.x=-4.5+5.5*Math.min(1,t/2.6);tr.forEach((q,i)=>q.position.x=near?i*3-8:9-((i*3+t*4)%18))}};
+  add(ride(false));add(ride(true));
+  add(g=>{house(g,0,-2);person(g,-1.3,.5,'#f2a900').rotation.y=1.2;const b=person(g,1.3,.5,'#e86aa6');b.rotation.y=-1.2;parcel(g,.5,1,.6);const cf=[...Array(50)].map((_,i)=>box(g,.1,.1,.03,['#e8483f','#f2a900','#3567d6','#2fb866'][i%4]));
+    return t=>{b.position.y=Math.abs(Math.sin(t*6))*.3;cf.forEach((c,i)=>{c.position.set(Math.sin(i*7)*3,4.5-((t*1.3+i*.13)%4.5),Math.cos(i*11)*2);c.rotation.set(t*3+i,t*2,i)})}});
+  nv3.draw=()=>{const w=stage.clientWidth,h=stage.clientHeight;if(!w)return;if(nv3.w!==w){nv3.w=w;R.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}nv3.sc[nvI].f((performance.now()-nvT)/1000);R.render(scene,cam)};
+  nvShow(nvI);nvLoop();
+}
+function nvLoop(){
+  if(nvRun||!nv3||!nv3.draw)return;nvRun=true;
+  (function f(){if(!nv3.el.isConnected||!$('#hist').classList.contains('show')){nvRun=false;return}
+    if(!document.hidden){if(nvAuto&&nvI<5&&performance.now()-nvT>3500)nvShow(nvI+1);nv3.draw()}setTimeout(()=>requestAnimationFrame(f),30)})();
+}
+const nvStart=()=>setTimeout(nvLoop,450);
+function nvMount(host,i){const b=nvBuild();host.prepend(b.el);nvShow(i);nvStart()}
+function nvPut(host,el){const a=host.querySelector('#nv3');a?a.after(el):host.prepend(el)}
+function nvExtras(o){
+  nvAuto=false;const host=$('#histIn .hd2');if(!host||o.status==='Cancel')return;nvGrant();o=getHist().find(x=>x.id===o.id);
+  nvMount(host,{Confirm:1,Out:3,Delivered:5}[o.status]||0);
+  if(o.status!=='Delivered'){const d=document.createElement('div');d.innerHTML=`<div class="nvc"><b>Delivering happiness at your doorstep!</b><br><small>Thank your rider with a cash tip</small><div class="nvtips">${[20,30,50].map(v=>`<button onclick="nvTip(this,${v})">₹${v}</button>`).join('')}</div><small></small></div><div class="nvc">💳 <b>Pay ${money(o.total)} on delivery</b><br><small>Please keep change handy</small></div>`;nvPut(host,d)}
+  else if(o.card){const d=document.createElement('button');d.className='nvc nvbtn gold';d.textContent=o.card.done?(o.card.a?`✅ ${money(o.card.a)} reward added to wallet`:'Try again on your next order'):'🎁 You got a scratch card. Tap to open';d.onclick=()=>nvScratch(o.id);nvPut(host,d)}
+}
+function nvTip(b,v){[...b.parentNode.children].forEach(x=>x.classList.toggle('on',x===b));b.parentNode.nextElementSibling.textContent=`Please give ₹${v} cash to your rider`}
+nvBanner();
+</script>
+<script>
+/* ---------- Google login + server par customer data ---------- */
+const G={user:null,ready:false,synced:false,t:0};
+const gCfg={apiKey:"AIzaSyDb7cnP2sPTiWxYkYg9kJh5geHIGCcsHu0",authDomain:"jagdamba-store-55388.firebaseapp.com",databaseURL:"https://jagdamba-store-55388-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"jagdamba-store-55388",appId:"1:698671710869:web:38df83b9b32ea50ec1919c"};
+const gLoad=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+const gUrl=async()=>`${gCfg.databaseURL}/customers/${G.user.uid}.json?auth=${await G.user.getIdToken()}`;
+const gSet=LS.set;
+LS.set=(k,v)=>{gSet(k,v);if(G.synced&&(k==='jd_hist'||k==='jd_cust')){clearTimeout(G.t);G.t=setTimeout(gPush,800)}};
+async function gPush(){if(!G.user||!G.synced)return;try{const r=await fetch(await gUrl(),{method:'PATCH',body:JSON.stringify({email:G.user.email,profile:LS.get('jd_cust')||{},hist:getHist()})});if(!r.ok)throw r.status}catch(e){console.warn('save failed',e)}}
+async function gPull(){
+  try{
+    const r=await fetch(await gUrl(),{cache:'no-store'});if(!r.ok)throw r.status;
+    const d=await r.json()||{},owner=LS.get('jd_uid'),other=owner&&owner!==G.user.uid;
+    const rank={Naya:0,Confirm:1,Out:2,Delivered:3,Cancel:4},m=new Map();
+    for(const o of Object.values(d.hist||{}))if(o&&o.id)m.set(o.id,o);
+    if(!other)for(const o of getHist()){const s=m.get(o.id);if(!s){m.set(o.id,o);continue}
+      const x=Object.assign({},o,s);if((rank[o.status]||0)>(rank[s.status]||0))x.status=o.status;
+      if(o.card&&s.card)x.card={a:s.card.a,done:o.card.done||s.card.done};m.set(o.id,x)}
+    gSet('jd_hist',[...m.values()].sort((a,b)=>String(b.time).localeCompare(String(a.time))).slice(0,100));
+    const p=Object.assign({},other?{}:LS.get('jd_cust'),d.profile);
+    ['pin','name','phone','addr','when','pay'].forEach(k=>{if(typeof p[k]==='string'&&p[k])F[k]=p[k];else if(other&&!['when','pay'].includes(k))F[k]=''});
+    if(!F.name)F.name=G.user.displayName||'';
+    gSet('jd_uid',G.user.uid);G.synced=true;saveCust();nvGrant();nvBanner();
+    if($('#checkout').classList.contains('show'))renderCheckout();
+    toast('Logged in. Your details are loaded.');
+  }catch(e){toast(`Logged in, but saved data could not load (${e}). It stays on this phone only.`)}
+}
+function gAsk(){
+  if(!G.ready){toast('Login is loading. Check internet and try again.');if(!window.firebase)gInit();return}
+  const d=document.createElement('div');d.className='nvpop';
+  d.innerHTML='<p><b>Log in to place your order</b></p><button id="gGo" style="background:#fff;color:#111;font-weight:700;padding:13px 22px;border-radius:99px;margin:6px">Continue with Google</button><button id="gNo" style="background:#fff;color:#111;font-weight:700;padding:13px 22px;border-radius:99px;margin:6px">Cancel</button>';
+  document.body.appendChild(d);d.querySelector('#gNo').onclick=()=>d.remove();
+  d.querySelector('#gGo').onclick=()=>firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider().setCustomParameters({prompt:'select_account'}))
+    .then(()=>d.remove()).catch(e=>toast(e.code==='auth/popup-blocked'||String(e.code).includes('not-supported')?'Please open this link in Chrome to log in':`Login failed: ${e.code}`));
+}
+async function gInit(){
+  if(G.loading)return;G.loading=true;
+  try{const v='https://www.gstatic.com/firebasejs/10.14.1/firebase-';await gLoad(v+'app-compat.js');await gLoad(v+'auth-compat.js');
+    if(!firebase.apps.length)firebase.initializeApp(gCfg);
+    firebase.auth().onAuthStateChanged(async u=>{G.user=u;G.synced=false;if(u)await gPull();G.ready=true});
+  }catch(e){G.loading=false}
+}
+gInit();
 </script>
 </body>
 </html>
