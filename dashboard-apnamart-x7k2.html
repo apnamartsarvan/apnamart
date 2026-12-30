@@ -204,6 +204,17 @@ async function riderDone(k){
   const r=await Promise.all(codes.map(async c=>(await dbGet('riderOk/'+c))===true&&(await dbGet(`riders/${c}/offers/${k}/st`))==='done'));
   return r.includes(true)&&!!(await dbGet('otpOk/'+k));
 }
+/* Paise ka hisaab: merchant app jaisa hi (order - rider fee - 5%) */
+let FEES={},feeAt=0,feeErr=false;
+async function loadFees(){if(Date.now()-feeAt<30000)return false;feeAt=Date.now();
+  try{const codes=Object.keys(await dbGet('riderList')||{}),m={};
+    await Promise.all(codes.map(async c=>{for(const [k,h] of Object.entries(await dbGet(`riders/${c}/hist`)||{}))if(h&&(h.st==='picked'||h.st==='done'))m[k]=+h.fee||0}));
+    FEES=m;feeErr=false}catch(e){feeErr=true}
+  return true}
+const part=o=>{const t=+o.total||0,f=FEES[o.skey]||0,c=Math.round(t*.05);return{t,f,c,keep:t-f-c}};
+const totals=a=>a.reduce((r,o)=>{const p=part(o);for(const k in p)r[k]+=p[k];return r},{t:0,f:0,c:0,keep:0});
+const shopDone=a=>a.filter(o=>o.shop&&o.status==='Delivered');
+const split=p=>`${feeErr?'<div class="warn">Rider fee could not load. Check internet.</div>':''}${[['Order amount',p.t],['Rider fee',-p.f],['Navato commission 5%',-p.c],['<b>Merchant gets</b>',p.keep]].map(([a,v])=>`<div class="drow"><span>${a}</span><span>${v<0?'− '+money(-v):money(v)}</span></div>`).join('')}`;
 async function syncOrders(a){
   const list=a.filter(o=>o.shop&&o.skey&&o.status!=='Delivered'&&o.status!=='Cancel');
   await Promise.all(list.map(async o=>{
@@ -424,6 +435,7 @@ async function renderOrders(){
   let a=[],bad=false;try{a=await getOrders()}catch(e){bad=true}
   a.sort((x,y)=>String(y.time).localeCompare(String(x.time)));
   for(const id of new Set(a.filter(o=>!o.shopName).flatMap(o=>o.items.filter(x=>x.k.startsWith('m_')).map(x=>x.k.split('_')[1])))){try{SHP[id]=await dbGet(`shops/${id}/profile`)||{}}catch(e){}}
+  await loadFees();
   const el=$('#tabBody');if(!el||tab!=='orders')return;
   const td=new Date().toDateString(),today=a.filter(o=>new Date(o.time).toDateString()===td);
   const cnt=st=>a.filter(o=>o.status===st).length;
@@ -433,6 +445,7 @@ async function renderOrders(){
     <div class="stat hot"><b>${cnt('Naya')}</b><span>New orders</span></div>
     <div class="stat"><b>${today.length}</b><span>Orders today</span></div>
     <div class="stat"><b>${money(sum)}</b><span>Sales today</span></div></div>
+   <div class="card"><b>Aaj ka dukaan hisaab (Delivered)</b>${split(totals(shopDone(today)))}</div>
    <div class="chips">${['Sab','Naya','Confirm','Out','Delivered','Cancel'].map(st=>`<button class="chip ${ofilter===st?'on':''}" onclick="ofilter='${st}';renderOrders()">${st==='Naya'?'New':st==='Sab'?'All':st}${st==='Sab'?' '+a.length:' '+cnt(st)}</button>`).join('')}<button class="chip" onclick="renderOrders()">🔄 Refresh</button></div>`+
   (list.length?list.map(o=>`
    <div class="card oc s-${o.status}"><div class="top"><div><div class="nm">${esc(o.name)}</div>
@@ -962,22 +975,20 @@ async function renderHistory(force){
   histList();
 }
 /* 5% commission: sirf Delivered partner-dukaan orders, upar chuni tareekh ke hisaab se */
-function histComm(){
+async function histComm(){
+  await loadFees();
   const cut=hRange==='all'?0:(hRange==='1'?new Date().setHours(0,0,0,0):Date.now()-(+hRange)*86400000),m={};
   for(const o of hAll){if(!o.shop||o.status!=='Delivered'||(cut&&new Date(o.time)<cut))continue;
-    const r=m[o.shop]||(m[o.shop]={name:o.shopName||o.shop,n:0,t:0});r.n++;r.t+=o.total}
-  const L=Object.values(m),c=t=>Math.round(t*5)/100,sum=L.reduce((a,r)=>a+c(r.t),0);
+    const r=m[o.shop]||(m[o.shop]={id:o.shop,name:o.shopName||o.shop,n:0,t:0});r.n++;r.t+=o.total}
+  const L=Object.values(m),all=shopDone(hAll).filter(o=>!cut||new Date(o.time)>=cut);
   $('#hSum').innerHTML='';
-  $('#hList').innerHTML=`<div class="card"><b>Total commission: ${money(Math.round(sum*100)/100)}</b><div class="note">${hRange==='all'?'Sab orders':hRange==='1'?'Aaj ke orders':'Pichle '+hRange+' din ke orders'} · sirf Delivered</div></div>`+
-    (L.map(r=>`<div class="card"><b>${esc(r.name)}</b><div class="note">${r.n} order · Bikri ${money(r.t)}<br>Commission: <b>${money(c(r.t))}</b></div></div>`).join('')||'<div class="card">Is samay mein koi Delivered dukaan order nahi.</div>');
-}
-function histFiltered(){
-  const q=hQ.toLowerCase().trim(),cut=hRange==='all'?0:(hRange==='1'?new Date().setHours(0,0,0,0):Date.now()-(+hRange)*86400000);
-  return hAll.filter(o=>(!cut||new Date(o.time)>=cut)&&(hSt==='Sab'||o.status===hSt)&&(!q||[o.name,o.phone,o.id,...(o.items||[]).map(x=>x.n)].join(' ').toLowerCase().includes(q)));
+  $('#hList').innerHTML=`<div class="card"><b>Total commission: ${money(totals(all).c)}</b><div class="note">${hRange==='all'?'Sab orders':hRange==='1'?'Aaj ke orders':'Pichle '+hRange+' din ke orders'} · sirf Delivered</div>${split(totals(all))}</div>`+
+    (L.map(r=>`<div class="card"><b>${esc(r.name)}</b><div class="note">${r.n} order</div>${split(totals(all.filter(o=>o.shop===r.id)))}</div>`).join('')||'<div class="card">Is samay mein koi Delivered dukaan order nahi.</div>');
 }
 function histList(){
   const L=histFiltered(),sales=L.filter(o=>o.status!=='Cancel').reduce((t,o)=>t+(+o.total||0),0);
-  $('#hSum').innerHTML=`<div class="stats"><div class="stat"><b>${L.length}</b><span>Orders</span></div><div class="stat"><b>${money(sales)}</b><span>Total sales</span></div><div class="stat"><b>${new Set(L.map(o=>o.phone)).size}</b><span>Customers</span></div><div class="stat"><b>${money(L.filter(o=>o.shop&&o.status==='Delivered').reduce((t,o)=>t+(+o.total||0),0)*.05)}</b><span>Commission 5%</span></div></div>`;
+  $('#hSum').innerHTML=`<div class="stats"><div class="stat"><b>${L.length}</b><span>Orders</span></div><div class="stat"><b>${money(sales)}</b><span>Total sales</span></div><div class="stat"><b>${new Set(L.map(o=>o.phone)).size}</b><span>Customers</span></div><div class="stat"><b>${money(totals(shopDone(L)).c)}</b><span>Commission 5%</span></div></div>`;
+  loadFees().then(n=>{if(n)histList()});
   if(!L.length){$('#hList').innerHTML='<div class="empty"><b>📭</b>No orders match this filter.</div>';return}
   let last='',h='';
   L.forEach(o=>{
@@ -999,6 +1010,7 @@ function orderDetail(id){
   <div class="drow"><span>Items total</span><span>${money(sub)}</span></div>
   ${disc?`<div class="drow"><span>Discount${o.coupon?' ('+esc(o.coupon)+')':''}</span><span>-${money(disc)}</span></div>`:''}
   <div class="drow" style="font-size:18px;font-weight:700"><span>Grand total</span><span>${money(o.total)}</span></div>
+  ${o.shop&&o.status==='Delivered'?`<h3 style="margin:14px 0 4px;font-size:16px">Merchant hisaab</h3>${split(part(o))}`:''}
   <h3 style="margin:14px 0 4px;font-size:16px">Customer</h3>
   <div class="drow"><span>Name</span><b>${esc(o.name)}</b></div><div class="drow"><span>Phone</span><b>${esc(o.phone)}</b></div>
   <div class="drow"><span>Address</span><span style="text-align:right;max-width:65%">${esc(o.addr||'-')}</span></div>
@@ -1071,7 +1083,7 @@ async function callRider(id){const x=_oc.find(o=>o._id===id);if(!x)return;
     if(!codes.length){toast('No rider is online');return}
     let km=3;const m=/q=(-?[\d.]+),(-?[\d.]+)/.exec(x.loc||'');
     if(m){const R=Math.PI/180,a=+m[1],b=+m[2],h=Math.sin((a-s.lat)*R/2)**2+Math.cos(s.lat*R)*Math.cos(a*R)*Math.sin((b-s.lng)*R/2)**2;km=1.3*12742*Math.asin(Math.sqrt(h))}
-    km=Math.round(Math.max(1,km)*10)/10;const fee=Math.round(10+7*km);
+    km=Math.round(Math.max(1,km)*10)/10;const fee=m?Math.round(7*km):35;
     if(!confirm(`${km} km (approx). Rider fee ₹${fee}. Call rider?`))return;
     const o={slat:s.lat,slng:s.lng,k:id,id:x.id,n:x.name,p:x.phone,a:x.addr||'',g:x.loc||'',t:x.total,pay:x.pay,fee,km,shop:CFG.shop,from:CFG.shop,st:'new'};
     let pc=calls()[id];
