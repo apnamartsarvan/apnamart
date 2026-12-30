@@ -791,7 +791,7 @@ function successScreen(id){
 async function placeOrder(){
   const name=F.name.trim(),ph=F.phone.replace(/\D/g,''),addr=F.addr.trim(),L=lines(),wu=walletUse(),total=grand()-wu;
   if(placing)return;
-  if(!G.user){gAsk();return}
+  if(!G.user&&!G.skip){gAsk();return}
   if(!isOpen()){toast(`Store is closed now (${openTxt()})`);return}
   if(sale()<CFG.min){toast(`Minimum order is ${money(CFG.min)}`);return}
   if(!name){toast('Please enter your name');return}
@@ -1340,12 +1340,17 @@ async function gPull(){
   }catch(e){toast(`Logged in, but saved data could not load (${e}). It stays on this phone only.`)}
 }
 function gAsk(){
-  if(!G.ready){toast('Login is loading. Check internet and try again.');if(!window.firebase)gInit();return}
+  if(document.querySelector('#gGo'))return;
+  if(!window.firebase)gInit();
   const d=document.createElement('div');d.className='nvpop';
-  d.innerHTML='<p><b>Log in to place your order</b></p><button id="gGo" style="background:#fff;color:#111;font-weight:700;padding:13px 22px;border-radius:99px;margin:6px">Continue with Google</button><button id="gNo" style="background:#fff;color:#111;font-weight:700;padding:13px 22px;border-radius:99px;margin:6px">Cancel</button>';
+  d.innerHTML='<p><b>Log in to save your details</b></p><button id="gGo" style="background:#fff;color:#111;font-weight:700;padding:13px 22px;border-radius:99px;margin:6px">Continue with Google</button><button id="gSkip" style="background:#fff;color:#111;font-weight:700;padding:13px 22px;border-radius:99px;margin:6px">Order without login</button><button id="gNo" style="background:#fff;color:#111;font-weight:700;padding:13px 22px;border-radius:99px;margin:6px">Cancel</button>';
   document.body.appendChild(d);d.querySelector('#gNo').onclick=()=>d.remove();
-  d.querySelector('#gGo').onclick=()=>firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider().setCustomParameters({prompt:'select_account'}))
-    .then(()=>d.remove()).catch(e=>toast(e.code==='auth/popup-blocked'||String(e.code).includes('not-supported')?'Please open this link in Chrome to log in':`Login failed: ${e.code}`));
+  d.querySelector('#gSkip').onclick=()=>{d.remove();G.skip=true;placeOrder()};
+  d.querySelector('#gGo').onclick=()=>{
+    if(!G.ready){toast('Login is not available. You can order without login.');return}
+    firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider().setCustomParameters({prompt:'select_account'}))
+    .then(()=>d.remove()).catch(e=>toast(`Login did not work (${e.code}). You can order without login.`));
+  };
 }
 async function gInit(){
   if(G.loading)return;G.loading=true;
