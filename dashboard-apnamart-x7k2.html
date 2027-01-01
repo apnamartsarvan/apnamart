@@ -546,6 +546,7 @@ function renderItems(){
     <button class="btn sm red" onclick="delItem('${p.id}')">🗑</button></div>`).join('')}
    <p class="note">Type a new price and tap outside to save.</p>`;
   window._img=e.img||'';window._imgFile=null;window._imgOld=null;
+  if(editId)bgWarm();
   renderBulk();itemFilter();
 }
 async function saveItem(){
@@ -602,12 +603,52 @@ async function shrinkImage(src,maxPx=IMG_MAX,kb=IMG_KB,keepAlpha=false){
 }
 async function pickImg(inp){
   const f=inp.files[0];if(!f)return;
-  try{toast('Compressing photo…');window._img=await shrinkImage(f);window._imgFile=f;window._imgOld=null;$('#bgUndo').style.display='none';
+  try{toast('Compressing photo…');window._img=await shrinkImage(f);window._imgFile=f;window._imgOld=null;bgWarm();$('#bgUndo').style.display='none';
     $('#fPrev').innerHTML=`<img src="${window._img}">`;toast('Photo ready: '+Math.round(dataBytes(window._img)/1024)+' KB')}
   catch(e){toast('Photo did not open. Choose another')}
 }
 /* ---------- Background remove (phone ke andar hi, library pehli baar par load hoti hai) ---------- */
 const BG_LIBS=['https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/+esm','https://esm.sh/@imgly/background-removal@1.5.5'];
+/* cutout ke chaaron taraf ki khaali (transparent) jagah kaato, taaki saman bada dikhe */
+async function trimCut(blob){
+  const u=URL.createObjectURL(blob),im=new Image();
+  try{await new Promise((ok,bad)=>{im.onload=ok;im.onerror=bad;im.src=u})}finally{URL.revokeObjectURL(u)}
+  const W=im.naturalWidth,H=im.naturalHeight,c=document.createElement('canvas');c.width=W;c.height=H;
+  const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);
+  const D=x.getImageData(0,0,W,H).data;
+  let l=W,t=H,r=-1,b=-1,clear=0;
+  for(let y=0;y<H;y++)for(let i=0;i<W;i++){
+    const a=D[(y*W+i)*4+3];
+    if(a<20)clear++;
+    else if(a>40){if(i<l)l=i;if(i>r)r=i;if(y<t)t=y;if(y>b)b=y}
+  }
+  const cut=clear>W*H*.15;
+  if(r<0)return{cut,blob};
+  const pad=Math.round(Math.max(r-l,b-t)*.03);
+  l=Math.max(0,l-pad);t=Math.max(0,t-pad);r=Math.min(W-1,r+pad);b=Math.min(H-1,b+pad);
+  const o=document.createElement('canvas');o.width=r-l+1;o.height=b-t+1;
+  o.getContext('2d').drawImage(c,l,t,o.width,o.height,0,0,o.width,o.height);
+  return{cut,blob:await new Promise(ok=>o.toBlob(ok,'image/png'))};
+}
+/* library aur model ek hi baar load hote hain, click se pehle hi shuru */
+let bgReady=null,bgPct=null;
+function bgLoad(){
+  if(!bgReady)bgReady=(async()=>{
+    let m;try{m=await import(BG_LIBS[0])}catch(e){m=await import(BG_LIBS[1])}
+    let gpu=false;try{gpu=!!(navigator.gpu&&await navigator.gpu.requestAdapter())}catch(e){}
+    const progress=(k,c,t)=>{if(bgPct&&String(k).startsWith('fetch')&&t)bgPct(Math.round(c/t*100))};
+    const cpu={model:'isnet_quint8',device:'cpu',output:{format:'image/png'},progress};
+    let cfg=gpu?{...cpu,model:'isnet_fp16',device:'gpu'}:cpu;
+    if(m.preload)try{await m.preload(cfg)}catch(e){if(cfg===cpu)throw e;cfg=cpu;await m.preload(cpu)}
+    const run=m.removeBackground||m.default;
+    return async img=>{
+      try{return await run(img,cfg)}
+      catch(e){if(cfg===cpu)throw e;cfg=cpu;return await run(img,cpu)}
+    };
+  })().catch(e=>{bgReady=null;throw e});
+  return bgReady;
+}
+const bgWarm=()=>{if(/^https?:$/.test(location.protocol))bgLoad().catch(()=>{})};
 async function removeBg(){
   const src=window._imgFile||window._img;
   if(!src){toast('Choose a photo first');return}
@@ -617,19 +658,30 @@ async function removeBg(){
   const btn=$('#bgBtn'),prev=$('#fPrev'),save=$('button[onclick="saveItem()"]'),inp=$('#fImg'),before=window._img;
   btn.disabled=save.disabled=inp.disabled=true;btn.textContent='⏳ Please wait…';
   try{
-    let m;try{m=await import(BG_LIBS[0])}catch(e){m=await import(BG_LIBS[1])}
     step='reading photo';
     const blob=(src instanceof Blob)?src:await (await fetch(src)).blob();
     /* badi photo pehle chhoti, taaki phone par tez chale */
     const small=await (await fetch(await shrinkImage(blob,1024,400))).blob();
+    let cut,secs='';
+    const had=await trimCut(small);
+    if(had.cut)cut=had.blob; /* background pehle hi hata hua hai: sirf khaali jagah kaato */
+    else{
+    step='downloading model';
+    bgPct=n=>{btn.textContent='⏳ Downloading '+n+'%'};
+    const run=await bgLoad();
+    bgPct=null;btn.textContent='⏳ Removing…';
+    await new Promise(r=>setTimeout(r,50));
     step='removing background';
-    const cut=await (m.removeBackground||m.default)(small,{model:'isnet_quint8',output:{format:'image/png'},
-      progress:(k,c,t)=>{if(String(k).startsWith('fetch')&&t)btn.textContent='⏳ Downloading '+Math.round(c/t*100)+'%'}});
+    const t0=Date.now();
+    const raw=await run(small);
+    secs=' in '+((Date.now()-t0)/1000).toFixed(1)+' s';
+    cut=(await trimCut(raw)).blob;
+    }
     const out=await shrinkImage(cut);
     if(!prev.isConnected)return; /* form badal gaya */
     window._imgOld=before;window._img=out;
     prev.innerHTML=`<img src="${out}">`;$('#bgUndo').style.display='';
-    toast('Background removed. Tap Save');
+    toast('Background removed'+secs+'. Tap Save');
   }catch(e){console.error(e);err.textContent='Failed while '+step+': '+((e&&e.message)||e);toast('Could not remove background')}
   finally{btn.disabled=save.disabled=inp.disabled=false;btn.textContent='✂️ Remove background'}
 }
