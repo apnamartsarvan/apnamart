@@ -529,6 +529,8 @@ function renderItems(){
    <label>Photo (resized automatically, shown in full)</label><input id="fImg" type="file" accept="image/*" onchange="pickImg(this)">
    <div class="row" style="margin-top:8px"><div class="thumb" id="fPrev">${e.img?`<img src="${e.img}">`:'🛏️'}</div>
    <label style="margin:0"><input id="fS" type="checkbox" ${e.stock?'checked':''}> In stock</label></div>
+   <div class="row" style="margin-top:8px;flex-wrap:wrap"><button type="button" class="btn acc" id="bgBtn" onclick="removeBg()">✂️ Remove background</button><button type="button" class="btn ghost" id="bgUndo" onclick="undoBg()" style="display:none">↩ Undo</button></div>
+   <div class="note" id="bgErr"></div>
    <div class="row" style="margin-top:12px"><button class="btn" onclick="saveItem()">Save</button>${editId?'<button class="btn ghost" onclick="editId=null;renderItems()">Cancel</button>':''}</div></div>
    ${FB?'':'<div class="warn">⚠ Firebase is not set. Items are saved only on this phone.</div>'}
    <div class="card" style="padding:10px"><input id="itemQ" placeholder="🔍 Search items…" oninput="itemFilter()" style="margin-bottom:8px"><div class="row" style="flex-wrap:wrap"><button class="chip ${npOnly?'on':''}" id="npBtn" onclick="npOnly=!npOnly;itemFilter()">📷 Without photo (${products.filter(p=>!p.img).length})</button><span class="note" style="margin:0">Total ${products.length} items</span></div>
@@ -543,7 +545,7 @@ function renderItems(){
     <button class="btn sm ghost" onclick="editId='${p.id}';renderItems();scrollTo(0,0)">✏️</button>
     <button class="btn sm red" onclick="delItem('${p.id}')">🗑</button></div>`).join('')}
    <p class="note">Type a new price and tap outside to save.</p>`;
-  window._img=e.img||'';
+  window._img=e.img||'';window._imgFile=null;window._imgOld=null;
   renderBulk();itemFilter();
 }
 async function saveItem(){
@@ -600,9 +602,41 @@ async function shrinkImage(src,maxPx=IMG_MAX,kb=IMG_KB,keepAlpha=false){
 }
 async function pickImg(inp){
   const f=inp.files[0];if(!f)return;
-  try{toast('Compressing photo…');window._img=await shrinkImage(f);
+  try{toast('Compressing photo…');window._img=await shrinkImage(f);window._imgFile=f;window._imgOld=null;$('#bgUndo').style.display='none';
     $('#fPrev').innerHTML=`<img src="${window._img}">`;toast('Photo ready: '+Math.round(dataBytes(window._img)/1024)+' KB')}
   catch(e){toast('Photo did not open. Choose another')}
+}
+/* ---------- Background remove (phone ke andar hi, library pehli baar par load hoti hai) ---------- */
+const BG_LIBS=['https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/+esm','https://esm.sh/@imgly/background-removal@1.5.5'];
+async function removeBg(){
+  const src=window._imgFile||window._img;
+  if(!src){toast('Choose a photo first');return}
+  const err=$('#bgErr');err.textContent='';
+  if(!/^https?:$/.test(location.protocol)){err.textContent='This file is opened from the phone. Upload it to GitHub and open your website link.';return}
+  let step='loading library';
+  const btn=$('#bgBtn'),prev=$('#fPrev'),save=$('button[onclick="saveItem()"]'),inp=$('#fImg'),before=window._img;
+  btn.disabled=save.disabled=inp.disabled=true;btn.textContent='⏳ Please wait…';
+  try{
+    let m;try{m=await import(BG_LIBS[0])}catch(e){m=await import(BG_LIBS[1])}
+    step='reading photo';
+    const blob=(src instanceof Blob)?src:await (await fetch(src)).blob();
+    /* badi photo pehle chhoti, taaki phone par tez chale */
+    const small=await (await fetch(await shrinkImage(blob,1024,400))).blob();
+    step='removing background';
+    const cut=await (m.removeBackground||m.default)(small,{model:'isnet_quint8',output:{format:'image/png'},
+      progress:(k,c,t)=>{if(String(k).startsWith('fetch')&&t)btn.textContent='⏳ Downloading '+Math.round(c/t*100)+'%'}});
+    const out=await shrinkImage(cut);
+    if(!prev.isConnected)return; /* form badal gaya */
+    window._imgOld=before;window._img=out;
+    prev.innerHTML=`<img src="${out}">`;$('#bgUndo').style.display='';
+    toast('Background removed. Tap Save');
+  }catch(e){console.error(e);err.textContent='Failed while '+step+': '+((e&&e.message)||e);toast('Could not remove background')}
+  finally{btn.disabled=save.disabled=inp.disabled=false;btn.textContent='✂️ Remove background'}
+}
+function undoBg(){
+  if(!window._imgOld)return;
+  window._img=window._imgOld;window._imgOld=null;
+  $('#fPrev').innerHTML=`<img src="${window._img}">`;$('#bgUndo').style.display='none';
 }
 const tick=()=>new Promise(r=>setTimeout(r,0));
 async function shrinkAllOld(){
